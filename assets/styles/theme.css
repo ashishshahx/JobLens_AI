@@ -1,0 +1,465 @@
+/* JobLens AI — Phase 1 Design System Stylesheet */
+
+:root {
+    --jl-primary: #2563EB;
+    --jl-primary-hover: #1D4ED8;
+    --jl-primary-soft: #EFF6FF;
+    --jl-primary-border: #BFDBFE;
+
+    --jl-bg-app: #F8FAFC;
+    --jl-bg-surface: #FFFFFF;
+    --jl-bg-subtle: #F1F5F9;
+
+    --jl-border: #E2E8F0;
+    --jl-border-strong: #CBD5E1;
+
+    --jl-text-primary: #0F172A;
+    --jl-text-secondary: #475569;
+    --jl-text-muted: #64748B;
+
+    --jl-success: #15803D;
+    --jl-success-bg: #F0FDF4;
+    --jl-success-border: #BBF7D0;
+
+    --jl-warning: #B45309;
+    --jl-warning-bg: #FFFBEB;
+    --jl-warning-border: #FDE68A;
+
+    --jl-error: #B91C1C;
+    --jl-error-bg: #FEF2F2;
+    --jl-error-border: #FECACA;
+
+    --jl-info: #1D4ED8;
+    --jl-info-bg: #EFF6FF;
+    --jl-info-border: #BFDBFE;
+
+    --jl-radius-sm: 6px;
+    --jl-radius-md: 10px;
+    --jl-radius-lg: 12px;
+    --jl-radius-xl: 16px;
+
+    --jl-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --jl-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --jl-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.05);
+
+    --jl-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --jl-font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+    --jl-card-pad: 1.25rem;
+}
+
+.jl-density-compact {
+    --jl-card-pad: 0.9rem;
+}
+
+/* Global Typography & App Canvas */
+html, body, [class*="css"] {
+    font-family: var(--jl-font-sans);
+    color: var(--jl-text-primary);
+}
+
+.stApp {
+    background-color: var(--jl-bg-app);
+}
+
+.block-container {
+    max-width: 1200px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* Sidebar Surface & Navigation */
+section[data-testid="stSidebar"] {
+    background-color: var(--jl-bg-surface);
+    border-right: 1px solid var(--jl-border);
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"] {
+    border-radius: var(--jl-radius-md);
+    margin: 0.15rem 0.4rem;
+    padding: 0.45rem 0.75rem;
+    font-weight: 500;
+    color: var(--jl-text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]:hover {
+    background-color: var(--jl-bg-subtle);
+    color: var(--jl-text-primary);
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"][aria-current="page"] {
+    background-color: var(--jl-primary-soft);
+    color: var(--jl-primary);
+    font-weight: 600;
+}
+
+.jl-sidebar-brand {
+    padding: 0.5rem 0.5rem 1rem 0.5rem;
+    border-bottom: 1px solid var(--jl-border);
+    margin-bottom: 0.75rem;
+}
+
+.jl-sidebar-brand-title {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--jl-text-primary);
+    letter-spacing: -0.015em;
+}
+
+.jl-sidebar-brand-sub {
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--jl-text-muted);
+}
+
+.jl-sidebar-footer {
+    margin-top: 1.5rem;
+    padding: 0.85rem;
+    background-color: var(--jl-bg-subtle);
+    border: 1px solid var(--jl-border);
+    border-radius: var(--jl-radius-md);
+    font-size: 0.78rem;
+    color: var(--jl-text-secondary);
+    line-height: 1.45;
+}
+
+/* Page Header */
+.jl-page-header {
+    background-color: var(--jl-bg-surface);
+    border: 1px solid var(--jl-border);
+    border-radius: var(--jl-radius-xl);
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--jl-shadow-xs);
+}
+
+.jl-page-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.jl-page-title {
+    margin: 0;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--jl-text-primary);
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+}
+
+.jl-page-subtitle {
+    margin: 0.45rem 0 0 0;
+    font-size: 0.9375rem;
+    color: var(--jl-text-secondary);
+    line-height: 1.55;
+    max-width: 72ch;
+}
+
+/* Section Heading */
+.jl-section-header {
+    margin: 1.25rem 0 0.75rem 0;
+}
+
+.jl-section-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--jl-text-primary);
+    letter-spacing: -0.01em;
+}
+
+.jl-section-subtitle {
+    margin: 0.2rem 0 0 0;
+    font-size: 0.85rem;
+    color: var(--jl-text-muted);
+}
+
+/* Badges */
+.jl-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.jl-badge-neutral {
+    background-color: var(--jl-bg-subtle);
+    color: var(--jl-text-secondary);
+    border-color: var(--jl-border);
+}
+
+.jl-badge-info {
+    background-color: var(--jl-info-bg);
+    color: var(--jl-info);
+    border-color: var(--jl-info-border);
+}
+
+.jl-badge-success {
+    background-color: var(--jl-success-bg);
+    color: var(--jl-success);
+    border-color: var(--jl-success-border);
+}
+
+.jl-badge-warning,
+.jl-badge-upcoming {
+    background-color: var(--jl-warning-bg);
+    color: var(--jl-warning);
+    border-color: var(--jl-warning-border);
+}
+
+.jl-badge-error {
+    background-color: var(--jl-error-bg);
+    color: var(--jl-error);
+    border-color: var(--jl-error-border);
+}
+
+/* Cards */
+.jl-card {
+    background-color: var(--jl-bg-surface);
+    border: 1px solid var(--jl-border);
+    border-radius: var(--jl-radius-lg);
+    padding: var(--jl-card-pad);
+    box-shadow: var(--jl-shadow-xs);
+    margin-bottom: 0.85rem;
+}
+
+.jl-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+}
+
+.jl-card-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.jl-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--jl-radius-sm);
+    background-color: var(--jl-primary-soft);
+    color: var(--jl-primary);
+    flex-shrink: 0;
+}
+
+.jl-card-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--jl-text-primary);
+}
+
+.jl-card-body {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--jl-text-secondary);
+    line-height: 1.55;
+}
+
+.jl-card-meta {
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--jl-border);
+    font-size: 0.8rem;
+    color: var(--jl-text-muted);
+}
+
+/* Metric / Stat Cards */
+.jl-stat-card {
+    background-color: var(--jl-bg-surface);
+    border: 1px solid var(--jl-border);
+    border-radius: var(--jl-radius-lg);
+    padding: 1rem 1.15rem;
+    box-shadow: var(--jl-shadow-xs);
+    margin-bottom: 0.85rem;
+}
+
+.jl-stat-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--jl-text-muted);
+    margin-bottom: 0.35rem;
+}
+
+.jl-stat-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--jl-text-primary);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+
+.jl-stat-hint {
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    color: var(--jl-text-secondary);
+}
+
+/* Empty, Loading, and Error States */
+.jl-state-box {
+    background-color: var(--jl-bg-surface);
+    border: 1px dashed var(--jl-border-strong);
+    border-radius: var(--jl-radius-lg);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    margin: 0.75rem 0 1.25rem 0;
+}
+
+.jl-state-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    background-color: var(--jl-bg-subtle);
+    color: var(--jl-primary);
+    margin-bottom: 0.75rem;
+}
+
+.jl-state-title {
+    margin: 0.35rem 0 0.35rem 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--jl-text-primary);
+}
+
+.jl-state-desc {
+    margin: 0 auto;
+    max-width: 56ch;
+    font-size: 0.9rem;
+    color: var(--jl-text-secondary);
+    line-height: 1.55;
+}
+
+.jl-state-list {
+    margin: 0.9rem auto 0 auto;
+    padding-left: 1.1rem;
+    max-width: 52ch;
+    text-align: left;
+    font-size: 0.85rem;
+    color: var(--jl-text-secondary);
+    line-height: 1.55;
+}
+
+.jl-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.95rem 1.1rem;
+    border-radius: var(--jl-radius-md);
+    border: 1px solid var(--jl-border);
+    margin: 0.75rem 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.jl-banner-info {
+    background-color: var(--jl-info-bg);
+    border-color: var(--jl-info-border);
+    color: #1E3A8A;
+}
+
+.jl-banner-warning {
+    background-color: var(--jl-warning-bg);
+    border-color: var(--jl-warning-border);
+    color: #78350F;
+}
+
+.jl-banner-error {
+    background-color: var(--jl-error-bg);
+    border-color: var(--jl-error-border);
+    color: #7F1D1D;
+}
+
+.jl-banner-success {
+    background-color: var(--jl-success-bg);
+    border-color: var(--jl-success-border);
+    color: #14532D;
+}
+
+.jl-loading-box {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: var(--jl-bg-surface);
+    border: 1px solid var(--jl-primary-border);
+    border-radius: var(--jl-radius-md);
+    padding: 0.9rem 1.1rem;
+    color: var(--jl-text-primary);
+    font-size: 0.9rem;
+    margin: 0.75rem 0;
+}
+
+/* Native Streamlit Input & Button Polish */
+.stButton > button,
+.stFormSubmitButton > button {
+    border-radius: var(--jl-radius-md);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--jl-border-strong);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.stButton > button[kind="primary"],
+.stFormSubmitButton > button[kind="primary"] {
+    background-color: var(--jl-primary);
+    border-color: var(--jl-primary);
+    color: #FFFFFF;
+}
+
+.stButton > button[kind="primary"]:hover,
+.stFormSubmitButton > button[kind="primary"]:hover {
+    background-color: var(--jl-primary-hover);
+    border-color: var(--jl-primary-hover);
+}
+
+.stTextInput > div > div > input,
+.stSelectbox > div > div {
+    border-radius: var(--jl-radius-md);
+}
+
+.stCode, code {
+    font-family: var(--jl-font-mono);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .block-container {
+        padding-top: 1.25rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .jl-page-header {
+        padding: 1.15rem;
+    }
+
+    .jl-page-title {
+        font-size: 1.35rem;
+    }
+}

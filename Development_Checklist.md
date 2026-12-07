@@ -1,6 +1,6 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 0 Complete — Ready for Phase 1 Approval  
+**Status:** Phase 1 Complete (Headless/AppTest Verified; Visual Browser Review Pending) — Ready for Phase 2 Approval  
 **Last reviewed:** 2026-12-07  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
@@ -22,16 +22,16 @@ Status values:
 - [x] `COMPLETED` — Verify app starts locally. *(`streamlit run app.py --server.headless true --server.port 8501` returned `200 ok` on `/_stcore/health` and `200` on `/`.)*
 
 ## 2. UI Foundation
-- [ ] `NOT STARTED` — Define design tokens: colors, typography, spacing, radius, shadows.
-- [ ] `NOT STARTED` — Build navigation and shared layout.
-- [ ] `NOT STARTED` — Build dashboard.
-- [ ] `NOT STARTED` — Build Find Jobs page.
-- [ ] `NOT STARTED` — Build Resume Analyzer page.
-- [ ] `NOT STARTED` — Build Recommendations page.
-- [ ] `NOT STARTED` — Build Library page.
-- [ ] `NOT STARTED` — Build loading, empty, error, and success states.
-- [ ] `NOT STARTED` — Verify all visible controls have real behavior or clear disabled/prototype labels.
-- [ ] `NOT STARTED` — Verify demo content is labelled.
+- [x] `COMPLETED` — Define design tokens: colors, typography, spacing, radius, shadows. *(`src/ui/tokens.py`, `assets/styles/theme.css`, `.streamlit/config.toml`.)*
+- [x] `COMPLETED` — Build navigation and shared layout. *(`app.py` via `st.navigation`/`st.Page`, `src/ui/navigation.py`, `src/ui/styles.py`; verified switching all 5 pages via `AppTest`.)*
+- [x] `COMPLETED` — Build dashboard. *(`pages/dashboard.py` with real status cards, quick search/resume entry points, and empty state; verified via `AppTest`.)*
+- [x] `COMPLETED` — Build Find Jobs page. *(`pages/find_jobs.py` with validated search form, disabled Phase 3 filter placeholders, and empty state; verified via `AppTest`.)*
+- [x] `COMPLETED` — Build Resume Analyzer page. *(`pages/resume_profile.py` UI shell with PDF/DOCX format info, disabled Phase 4 uploader placeholder, and empty profile state; verified via `AppTest`.)*
+- [ ] `NOT STARTED` — Build Recommendations page. *(Deferred to Phase 5; Phase 1 navigation implements the 5 requested shells: Dashboard, Find Jobs, My Library, Resume & Profile, Settings.)*
+- [x] `COMPLETED` — Build Library page. *(`pages/library.py` with `Mark for Watch`, `Watching`, `Watched` status labels, disabled filter, and empty state; verified via `AppTest`.)*
+- [x] `COMPLETED` — Build loading, empty, error, and success states. *(`src/ui/components.py` reusable state components; verified via `AppTest` in `Find Jobs` and `Settings`.)*
+- [x] `COMPLETED` — Verify all visible controls have real behavior or clear disabled/prototype labels. *(Verified in code and `AppTest`; unbuilt backend controls are disabled and labelled with target phase.)*
+- [x] `COMPLETED` — Verify demo content is labelled. *(Zero fake listings or fabricated metrics; all placeholders explicitly labelled.)*
 
 ## 3. Provider Verification and Integration
 - [ ] `NOT STARTED` — Verify Jooble registration and current API access.
@@ -116,7 +116,7 @@ Status values:
 - [ ] `NOT STARTED` — No secrets in repository. *(Verified clean during 2026-12-07 audit, though `.gitignore` and `.env.example` are not created yet.)*
 - [ ] `NOT STARTED` — No resume text or API keys in logs.
 - [ ] `NOT STARTED` — External URL validation tested.
-- [ ] `NOT STARTED` — UI reviewed at desktop and narrow widths.
+- [ ] `NEEDS VERIFICATION` — UI reviewed at desktop and narrow widths. *(Automated `AppTest` and headless HTTP `200` checks passed; visual browser inspection could not run because `chrome_devtools` MCP is not connected in this session.)*
 - [ ] `NOT STARTED` — README setup verified from a clean environment.
 
 ## 10. College Demo Readiness
@@ -138,6 +138,7 @@ Status values:
 | 2026-12-07 | Documentation baseline | Prepared | Initial project documentation created; implementation not yet verified |
 | 2026-12-07 | Phase 0 initial project audit | Completed | Audited repository files, Python runtime (`Python 3.15.2` at `C:\Users\Ashish\AppData\Local\Python\bin\python.exe`), git status (not initialized), and public API docs; recorded in `docs/PROJECT_AUDIT.md`. |
 | 2026-12-07 | Phase 0 project foundation | Completed | Created `.venv` (`Python 3.12.16`), installed `streamlit==1.68.0` and `python-dotenv==1.2.4`, added `.gitignore`, `.env.example`, `requirements.txt`, `app.py`, baseline dirs, initialized Git, and verified `streamlit run app.py` HTTP `200` health/root responses. |
+| 2026-12-07 | Phase 1 UI foundation & design system | Completed (headless) | Built design tokens (`src/ui/tokens.py`), CSS (`assets/styles/theme.css`), icons (`src/ui/icons.py`), reusable components (`src/ui/components.py`), 5 modular pages (`pages/*.py`), and `st.navigation` router (`app.py`). `py_compile`, `7/7` `AppTest` unit tests, and `streamlit run app.py` HTTP `200` checks passed; visual browser check skipped (`chrome_devtools` MCP unavailable). |
 
 ## 12. Release Gate
 

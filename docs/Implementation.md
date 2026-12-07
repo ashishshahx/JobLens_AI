@@ -121,5 +121,13 @@ A task is done only when:
 | ADR-004 | JSearch optional | Deferred | Add only if it materially improves coverage and is viable under current plan/terms |
 | ADR-005 | Use transparent skills-overlap matching first | Proposed baseline | Explainable and testable; can extend later |
 | ADR-006 | No automatic job application | Locked scope | User applies on the original provider/company destination |
+| ADR-007 | Use `st.navigation` + `pages/` + inline Lucide SVGs with centralized CSS | Implemented (Phase 1) | Keeps navigation native to Streamlit 1.68 while isolating CSS tokens in `assets/styles/theme.css` and `src/ui/tokens.py` without extra icon dependencies |
 
 Update this log when decisions are confirmed or changed.
+
+## 13. Phase 1 Handover Note (2026-12-07)
+
+- **Current phase:** Phase 1 — UI Foundation and Design System (Complete; awaiting Phase 2 approval).
+- **Last completed task:** Implemented reusable SaaS design system (`src/ui/`), central theme (`assets/styles/theme.css`, `.streamlit/config.toml`), 5 modular pages (`pages/`), and `st.navigation` router (`app.py`) while preserving Phase 0 health helpers in `src/config/settings.py`.
+- **Tests run:** `py_compile` (`0`), `python -m unittest discover -s tests\unit -v` (`7/7` passed via `AppTest`), and headless `streamlit run app.py` HTTP `200` probe. Visual browser inspection could not run (`chrome_devtools` MCP unavailable).
+- **Next recommended task:** Phase 2 — Verify Jooble/Adzuna API documentation and credentials, record terms in `docs/Provider_Notes.md`, and build `src/jobs/models.py` + `src/providers/`.
