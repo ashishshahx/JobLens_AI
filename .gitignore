@@ -1,0 +1,51 @@
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# SQLite databases & local data
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/*.db
+
+# Temporary uploads & resume files
+uploads/
+tmp/
+temp/
+*.tmp
+
+# Generated cache & logs
+.cache/
+logs/
+*.log
+
+# Test & coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

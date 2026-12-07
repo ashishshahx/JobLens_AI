@@ -1,0 +1,125 @@
+# Implementation Standards and Record
+
+**Product:** JobLens AI  
+**Version:** 1.0
+
+## 1. Purpose
+
+This document defines coding and implementation standards for contributors and AI coding agents. It also records implementation decisions as the project evolves.
+
+## 2. General Rules
+
+- Read `Overview.md`, `PRD.md`, `TRD.md`, and the active phase in `Implementation_Plan.md` before coding.
+- Inspect the repository before modifying it.
+- Do not delete or rewrite existing project files without explaining the impact and obtaining approval when the change is destructive.
+- Implement only requirements in scope or explicitly approved changes.
+- Do not invent API endpoints, request fields, response fields, quotas, or application links.
+- Verify provider behavior against current official documentation and real test responses.
+- Keep secrets out of source code and logs.
+- Do not mark work complete without running relevant tests.
+
+## 3. Code Organization
+
+- UI code belongs in `app.py` and `pages/`.
+- External provider calls belong in `src/providers/`.
+- Job normalization and search orchestration belong in `src/jobs/`.
+- Resume extraction belongs in `src/resume/`.
+- Scoring and explanations belong in `src/matching/`.
+- SQLite access belongs in `src/database/`.
+- Configuration and shared validation belong in `src/config/` and `src/utils/`.
+- Avoid circular imports and duplicated business logic.
+
+## 4. Python Standards
+
+- Use clear, descriptive names.
+- Add type hints to public service functions.
+- Add docstrings to non-trivial public functions.
+- Keep functions focused and reasonably small.
+- Catch expected exceptions specifically.
+- Do not silently swallow errors.
+- Use structured return values for provider/service failures.
+- Use parameterized SQL queries.
+- Keep dependency versions reproducible.
+
+## 5. Streamlit Standards
+
+- Keep service logic outside page rendering functions.
+- Use session state only for transient interaction state.
+- Avoid triggering API calls during every rerun.
+- Use explicit form submission or controlled buttons for search.
+- Provide loading, empty, error, and success states.
+- Use stable keys for widgets.
+- Ensure navigation and back/return behavior are understandable.
+- Keep custom CSS organized and avoid fragile selectors where possible.
+
+## 6. Provider Standards
+
+- One adapter per provider.
+- Normalize every response into the shared job model.
+- Preserve source attribution and original links.
+- Respect rate limits, retention and display terms.
+- Use timeouts and bounded retries.
+- Do not guess missing fields.
+- Deduplicate conservatively; do not merge distinct vacancies just because titles are similar.
+- Label live, cached, stale, and demo data distinctly.
+
+## 7. Resume and Privacy Standards
+
+- Validate uploads before parsing.
+- Do not execute or render uploaded file content as HTML.
+- Avoid persistent storage of original resumes unless explicitly required.
+- Never log full resume text or contact details.
+- Handle parsing failures gracefully.
+- Do not claim extraction is perfect.
+- Keep skill extraction rules transparent and maintainable.
+
+## 8. Recommendation Standards
+
+- Use a documented and deterministic scoring method.
+- Display matched skills and, when reliable, missing skills.
+- Treat the score as a heuristic match indicator, not a hiring probability.
+- Avoid a score if source data is insufficient.
+- Unit-test empty sets, perfect match, no match, duplicate skills, and normalization.
+
+## 9. UI Content Standards
+
+- Build a polished visual system with consistent components.
+- Use meaningful content hierarchy and realistic labels.
+- Use actual data for metrics and charts.
+- If sample content is necessary for layout or demonstration, label it “Demo data” or “Sample”.
+- Never present sample jobs as live vacancies.
+- Every visible action must work, be disabled with an explanation, or be labelled as a prototype.
+- Do not show fabricated application success, recruiter responses, or user activity.
+
+## 10. Testing Standards
+
+- Add unit tests for parsing, normalization, scoring, validation, and repositories.
+- Add provider tests using mocked responses; do not burn API quota in routine unit tests.
+- Keep a small number of opt-in live API smoke tests.
+- Test error paths as well as happy paths.
+- Update `Testing.md` with commands and outcomes.
+
+## 11. Definition of Done
+
+A task is done only when:
+- Requirements are implemented.
+- Relevant tests pass.
+- UI has been manually checked where applicable.
+- Errors and empty states are handled.
+- Security/privacy implications are reviewed.
+- Documentation is updated.
+- Checklist status is updated with evidence.
+- No unsupported completion claims remain.
+
+## 12. Implementation Decision Log
+
+| ID | Decision | Status | Rationale / Notes |
+|---|---|---|---|
+| ADR-001 | Use Streamlit + Python for initial college demo | Proposed baseline | Fast Python-first development; validate UI constraints during Phase 1 |
+| ADR-002 | Use SQLite for local persistence | Proposed baseline | Lightweight local setup for saved jobs and cache metadata |
+| ADR-003 | Jooble primary, Adzuna secondary | Pending provider verification | Finalize only after access, regional coverage, terms and response fields are verified |
+| ADR-004 | JSearch optional | Deferred | Add only if it materially improves coverage and is viable under current plan/terms |
+| ADR-005 | Use transparent skills-overlap matching first | Proposed baseline | Explainable and testable; can extend later |
+| ADR-006 | No automatic job application | Locked scope | User applies on the original provider/company destination |
+
+Update this log when decisions are confirmed or changed.

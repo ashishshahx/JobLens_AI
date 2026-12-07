@@ -1,0 +1,4 @@
+# JobLens AI — Phase 0 Foundation Dependencies
+# Pinned after compatibility verification on Python 3.12.16
+streamlit==1.68.0
+python-dotenv==1.2.4
