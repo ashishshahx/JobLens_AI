@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -87,16 +89,19 @@ class TestPhase1Pages(unittest.TestCase):
         self.assertIn("No job provider credentials are configured", html_valid)
 
     def test_library_shows_watchlist_labels_and_empty_state(self) -> None:
-        at = AppTest.from_file(
-            str(PROJECT_ROOT / "pages" / "library.py"), default_timeout=10
-        )
-        at.run()
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "ui_test.db")
+            with patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False):
+                at = AppTest.from_file(
+                    str(PROJECT_ROOT / "pages" / "library.py"), default_timeout=10
+                )
+                at.run()
         self.assertFalse(at.exception)
         rendered_html = "\n".join(md.value for md in at.markdown)
         self.assertIn("Mark for Watch", rendered_html)
         self.assertIn("Watching", rendered_html)
         self.assertIn("Watched", rendered_html)
-        self.assertIn("No Saved Jobs Yet", rendered_html)
+        self.assertIn("No Saved Jobs Found", rendered_html)
 
     def test_resume_profile_shows_supported_formats_and_empty_state(self) -> None:
         at = AppTest.from_file(

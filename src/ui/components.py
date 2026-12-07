@@ -235,7 +235,13 @@ def format_salary_range(
     return "Not provided"
 
 
-def render_job_card(job: object, index: int) -> bool:
+def render_job_card(
+    job: object,
+    index: int,
+    *,
+    is_saved: bool = False,
+    on_toggle_save: object = None,
+) -> bool:
     """Render a normalized job listing card and return True if View Details is clicked."""
     title = getattr(job, "title", "") or "Untitled Role"
     company = getattr(job, "company", "") or "Not provided"
@@ -256,6 +262,8 @@ def render_job_card(job: object, index: int) -> bool:
     badges = [_freshness_badge(data_status, source)]
     if job_type:
         badges.append(badge_html(job_type, variant="info"))
+    if is_saved:
+        badges.append(badge_html("Saved", variant="success"))
 
     meta_parts = [f"Company: {company}", f"Location: {location}"]
     if posted_date:
@@ -275,12 +283,25 @@ def render_job_card(job: object, index: int) -> bool:
 
         st.write(description)
 
-        c_attr, c_details, c_apply = st.columns([2, 1.1, 1.2])
+        if on_toggle_save is not None:
+            c_attr, c_save, c_details, c_apply = st.columns([1.6, 0.9, 1.0, 1.1])
+        else:
+            c_attr, c_details, c_apply = st.columns([2, 1.1, 1.2])
+            c_save = None
+
         with c_attr:
             if source == "Adzuna":
                 st.caption("Jobs by Adzuna")
             elif data_status == "demo":
                 st.caption("DEMO DATA — Illustrative sample only")
+        if c_save is not None and callable(on_toggle_save):
+            with c_save:
+                if st.button(
+                    "Remove" if is_saved else "Save",
+                    key=f"save_toggle_{index}_{job_id}",
+                    use_container_width=True,
+                ):
+                    on_toggle_save(job, is_saved)
         with c_details:
             view_clicked = st.button(
                 "View Details",
@@ -312,7 +333,12 @@ def render_job_card(job: object, index: int) -> bool:
     return view_clicked
 
 
-def render_job_details(job: object) -> None:
+def render_job_details(
+    job: object,
+    *,
+    is_saved: bool = False,
+    on_toggle_save: object = None,
+) -> None:
     """Render the full Job Details view for a selected NormalizedJob."""
     title = getattr(job, "title", "") or "Untitled Role"
     company = getattr(job, "company", "") or "Not provided"
@@ -373,6 +399,12 @@ def render_job_details(job: object) -> None:
         st.divider()
         st.markdown("**Source & Application Link**")
         st.write(f"- Source / Provider: `{source}` (`{data_status.upper()}`)")
+        if callable(on_toggle_save):
+            if st.button(
+                "Remove from Library" if is_saved else "Save to Library",
+                key=f"details_save_toggle_{getattr(job, 'job_id', 'job')}",
+            ):
+                on_toggle_save(job, is_saved)
         if data_status == "demo":
             st.write("- Original Application URL: `Disabled in Demo Mode`")
             st.button(

@@ -109,24 +109,24 @@ Record date, provider, query used, result summary, and any restrictions. Never r
 
 ## 7. UI Review Checklist
 
-- [ ] Navigation works.
-- [ ] Page titles and section hierarchy are consistent.
-- [ ] Search form is clear.
-- [ ] Job cards are readable.
-- [ ] Filters are usable.
-- [ ] Loading states appear.
-- [ ] Empty states explain next steps.
-- [ ] Error states are understandable.
-- [ ] Buttons have correct behavior.
-- [ ] Live/cached/demo labels are visible.
-- [ ] Match score is explained.
-- [ ] Layout remains usable at common desktop and narrow widths.
-- [ ] Text contrast and focus states are acceptable.
+- [x] Navigation works. *(Verified via Streamlit `AppTest` across all 6 pages.)*
+- [x] Page titles and section hierarchy are consistent. *(Verified via `AppTest`.)*
+- [x] Search form is clear. *(Verified via `AppTest`.)*
+- [x] Job cards are readable. *(Verified via `AppTest`.)*
+- [x] Filters are usable. *(Verified via `AppTest` and unit tests.)*
+- [x] Loading states appear. *(Verified via `AppTest`.)*
+- [x] Empty states explain next steps. *(Verified via `AppTest`.)*
+- [x] Error states are understandable. *(Verified via `AppTest`.)*
+- [x] Buttons have correct behavior. *(Verified via `AppTest`.)*
+- [x] Live/cached/demo labels are visible. *(Verified via `AppTest`.)*
+- [x] Match score is explained. *(Verified via `AppTest` and unit tests.)*
+- [ ] Layout remains usable at common desktop and narrow widths. *(NOT VERIFIED in visual browser — `chrome_devtools` MCP unavailable in session.)*
+- [ ] Text contrast and focus states are acceptable. *(NOT VERIFIED in visual browser — `chrome_devtools` MCP unavailable in session.)*
 
 ## 8. Test Result Log
 
 | Date | Build/Commit | Tests Run | Passed | Failed | Notes |
 |---|---|---|---|---|---|
-| Not run | Not available | Not run | — | — | Testing has not started |
+| 2026-12-08 | `0.6.0-phase6` (working tree) | 50 unit + `AppTest` (`tests/unit`) + 1 live Jooble E2E + clean-venv install probe | 50 | 0 | All automated unit/UI tests, live Jooble India query, and clean-venv startup (`/_stcore/health` `200 ok`) passed. Visual browser width/contrast check and Adzuna live API (`ADZUNA_*` unset) not executed. |
 
 Do not change this row to “passed” until actual tests have been executed.

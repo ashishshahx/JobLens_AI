@@ -7,6 +7,8 @@ from html import escape
 import streamlit as st
 
 import src.services as job_services
+from src.config.settings import load_configuration
+from src.database import SavedJobsRepository
 from src.matching import (
     RecommendationPreferences,
     RecommendationResult,
@@ -27,7 +29,13 @@ from src.ui import (
 )
 
 
-def _render_recommendation_card(result: RecommendationResult, index: int) -> None:
+def _render_recommendation_card(
+    result: RecommendationResult,
+    index: int,
+    *,
+    is_saved: bool = False,
+    on_toggle_save: object = None,
+) -> None:
     """Render a ranked recommendation card with transparent score and skill breakdown."""
     job = result.job
     company = job.company or "Not provided"
@@ -78,11 +86,23 @@ def _render_recommendation_card(result: RecommendationResult, index: int) -> Non
             )
             st.markdown(f"**Missing Skills:** {missing_html}", unsafe_allow_html=True)
 
-        c_left, c_right = st.columns([3, 1.2])
+        if callable(on_toggle_save):
+            c_left, c_save, c_right = st.columns([2.2, 0.9, 1.2])
+        else:
+            c_left, c_right = st.columns([3, 1.2])
+            c_save = None
         with c_left:
             st.caption(
                 f"Method: `{result.scoring_method}` · Heuristic estimate, not a hiring probability."
             )
+        if c_save is not None and callable(on_toggle_save):
+            with c_save:
+                if st.button(
+                    "Remove" if is_saved else "Save",
+                    key=f"rec_save_toggle_{index}_{job.job_id}",
+                    use_container_width=True,
+                ):
+                    on_toggle_save(job, is_saved)
         with c_right:
             if data_status == "demo":
                 st.button(
@@ -245,12 +265,32 @@ def render() -> None:
             icon="check-circle",
         )
 
+    repo = SavedJobsRepository(load_configuration()["database_path"])
+    saved_keys = repo.get_saved_job_keys()
+
+    def _toggle_save(job_obj: object, currently_saved: bool) -> None:
+        if currently_saved:
+            res = repo.remove_job(
+                getattr(job_obj, "source", ""),
+                getattr(job_obj, "job_id", ""),
+            )
+        else:
+            res = repo.save_job(job_obj)
+        if res.ok:
+            st.rerun()
+
     render_section_header(
         title="Ranked Recommendations",
         subtitle="Formula: matched_unique_job_skills / total_unique_job_skills x 100.",
     )
     for idx, result in enumerate(results):
-        _render_recommendation_card(result, index=idx)
+        job_saved = (result.job.source, result.job.job_id) in saved_keys
+        _render_recommendation_card(
+            result,
+            index=idx,
+            is_saved=job_saved,
+            on_toggle_save=_toggle_save,
+        )
 
 
 if __name__ == "__main__":

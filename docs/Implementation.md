@@ -125,6 +125,7 @@ A task is done only when:
 | ADR-008 | Jooble primary (`in.jooble.org/api`) + Adzuna secondary (`in`) with URL secret redaction | Implemented (Phase 2) | Verified India endpoints in `docs/API_PROVIDER_RESEARCH.md`; credentials redacted in `sanitize_secret_text()` before logging/UI display |
 | ADR-009 | Policy-gated SQLite cache (`Jooble` persistence disabled by default) | Implemented (Phase 3) | SQLite cache (`jobs_cache`, `cache_queries`) enforces `DEFAULT_PROVIDER_CACHE_POLICIES` so unpermitted provider listings are never persisted |
 | ADR-010 | Deterministic skill-overlap scoring (`skill_overlap_v1`) with attribute tie-breakers | Implemented (Phase 5) | Uses exact `|M| / |J| * 100` formula over normalized skills without external LLMs; attribute alignment (`location`, `job_type`, `salary`) acts as transparent tie-breaker and explanation context |
+| ADR-011 | Minimal `saved_jobs` snapshot + `schema_migrations` (`v2`) | Implemented (Phase 6) | Keeps `saved_jobs` logically separate from `jobs_cache`, omits descriptions/resume PII, and enforces `WATCHLIST_STATUSES` via SQLite `CHECK` |
 
 Update this log when decisions are confirmed or changed.
 
@@ -162,3 +163,17 @@ Update this log when decisions are confirmed or changed.
 - **Last completed task:** Implemented `src/matching/` (`scorer.py`, `explanations.py`), `pages/recommendations.py`, and `st.navigation` integration with `AppTest` and unit test coverage.
 - **Tests run:** `python -m unittest discover -s tests\unit -v` (`46/46` passed).
 - **Next recommended task:** Phase 6 — SQLite Persistence and Library (`saved_jobs` table, parameterized repositories, Save/Unsave, watchlist status labels, and clear/reset controls).
+
+## 18. Phase 6 Handover Note (2026-12-08)
+
+- **Current phase:** Phase 6 — SQLite Persistence and Library (Complete; ready for Phase 7 approval).
+- **Last completed task:** Added `saved_jobs` & `schema_migrations` (`v2`), `SavedJobsRepository`, Save/Remove across `Find Jobs` and `Recommendations`, `My Library` watchlist (`Mark for Watch`, `Watching`, `Watched`) + clear controls, and `Dashboard` real saved count.
+- **Tests run:** `python -m unittest discover -s tests\unit -v` (`50/50` passed).
+- **Next recommended task:** Phase 7 — Quality, Security and Demonstration Readiness (`docs/Testing.md` log, secret/log audit, clean setup test, synthetic demo resume, and walkthrough).
+
+## 19. Phase 7 Handover Note (2026-12-08)
+
+- **Current phase:** Phase 7 — Quality, Security and Demonstration Readiness (Complete — READY WITH LIMITATIONS).
+- **Last completed task:** Completed security/SQL/HTML/dependency audit, clean-venv install verification, live Jooble E2E check, `docs/COLLEGE_DEMO_GUIDE.md`, `data/sample_resume_synthetic.pdf`, and updated `docs/Testing.md` & `Development_Checklist.md`.
+- **Tests run:** `python -m unittest discover -s tests\unit -v` (`50/50` passed), clean-venv startup (`200 ok`), live Jooble E2E (`ok`).
+- **Next recommended task:** Perform visual browser walkthrough with `docs/COLLEGE_DEMO_GUIDE.md` before the college presentation.

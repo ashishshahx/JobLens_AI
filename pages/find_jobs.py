@@ -5,6 +5,8 @@ from __future__ import annotations
 import streamlit as st
 
 import src.services as job_services
+from src.config.settings import load_configuration
+from src.database import SavedJobsRepository
 from src.jobs.filters import (
     JobFilterCriteria,
     apply_job_filters,
@@ -196,12 +198,40 @@ def render() -> None:
         badge_variant="upcoming" if is_demo else "info",
     )
 
+    repo = SavedJobsRepository(load_configuration()["database_path"])
+    saved_keys = repo.get_saved_job_keys()
+
+    def _toggle_save(job_obj: object, currently_saved: bool) -> None:
+        if currently_saved:
+            res = repo.remove_job(
+                getattr(job_obj, "source", ""),
+                getattr(job_obj, "job_id", ""),
+            )
+            if res.ok:
+                st.rerun()
+            elif res.error_message:
+                render_error_state("Library Error", res.error_message)
+        else:
+            res = repo.save_job(job_obj)
+            if res.ok:
+                st.rerun()
+            elif res.error_message:
+                render_error_state("Library Error", res.error_message)
+
     selected_job = st.session_state.get("selected_job")
     if selected_job is not None:
         if st.button("← Back to Search Results", key="back_to_results_btn"):
             st.session_state["selected_job"] = None
             st.rerun()
-        render_job_details(selected_job)
+        is_selected_saved = (
+            selected_job.source,
+            selected_job.job_id,
+        ) in saved_keys
+        render_job_details(
+            selected_job,
+            is_saved=is_selected_saved,
+            on_toggle_save=_toggle_save,
+        )
         return
 
     main_col, filter_col = st.columns([3, 1.25], gap="large")
@@ -369,7 +399,13 @@ def render() -> None:
                 )
             else:
                 for idx, job in enumerate(filtered_jobs):
-                    if render_job_card(job, index=idx):
+                    job_is_saved = (job.source, job.job_id) in saved_keys
+                    if render_job_card(
+                        job,
+                        index=idx,
+                        is_saved=job_is_saved,
+                        on_toggle_save=_toggle_save,
+                    ):
                         st.session_state["selected_job"] = job
                         st.rerun()
 

@@ -1,6 +1,6 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 5 Complete (46/46 Tests Passing) — Ready for Phase 6 Approval  
+**Status:** Phase 7 Complete — READY WITH LIMITATIONS (50/50 Automated Tests Passing; Visual Browser & Optional Adzuna Live Test Pending)  
 **Last reviewed:** 2026-12-08  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
@@ -94,42 +94,42 @@ Status values:
 - [x] `COMPLETED` — Label score as an estimate, not hiring probability. *(Labeled `Match Estimate` and `Heuristic estimate, not a hiring probability` in UI and explanations.)*
 
 ## 8. SQLite and Library
-- [ ] `NOT STARTED` — Initialize database schema.
-- [ ] `NOT STARTED` — Implement database connection management.
-- [ ] `NOT STARTED` — Implement parameterized repository queries.
-- [ ] `NOT STARTED` — Implement save/unsave.
-- [ ] `NOT STARTED` — Prevent duplicate saved jobs.
-- [ ] `NOT STARTED` — Implement Library display.
-- [ ] `NOT STARTED` — Implement user-managed status labels.
-- [ ] `NOT STARTED` — Verify persistence after restart.
-- [ ] `NOT STARTED` — Implement clear/reset controls if user data is persisted.
+- [x] `COMPLETED` — Initialize database schema. *(`src/database/schema.sql` + `initialize_database()` with `schema_migrations` version `2` and `saved_jobs` table.)*
+- [x] `COMPLETED` — Implement database connection management. *(`get_connection()` context manager in `src/database/connection.py` commits, rolls back, and closes connections safely.)*
+- [x] `COMPLETED` — Implement parameterized repository queries. *(`SavedJobsRepository` in `src/database/saved_jobs_repo.py` uses parameterized SQL and returns structured `RepositoryResult`.)*
+- [x] `COMPLETED` — Implement save/unsave. *(Wired `Save` / `Remove` across `Find Jobs` cards, `Job Details`, `Recommendations`, and `My Library`.)*
+- [x] `COMPLETED` — Prevent duplicate saved jobs. *(`UNIQUE(provider, job_id)` + `ON CONFLICT DO NOTHING` verified in `tests/unit/test_phase6_library.py`.)*
+- [x] `COMPLETED` — Implement Library display. *(`pages/library.py` displays saved jobs, origin badges `LIVE`/`CACHED`/`STALE`/`DEMO`, status filter, and Apply Now.)*
+- [x] `COMPLETED` — Implement user-managed status labels. *(`Mark for Watch`, `Watching`, `Watched` with `CHECK` constraint and update controls.)*
+- [x] `COMPLETED` — Verify persistence after restart. *(Verified via fresh `SavedJobsRepository(db_path)` re-read in `tests/unit/test_phase6_library.py`.)*
+- [x] `COMPLETED` — Implement clear/reset controls if user data is persisted. *(Confirmed `Clear Saved Library` control in `pages/library.py`.)*
 
 ## 9. Quality and Security
-- [ ] `NOT STARTED` — Unit tests pass.
-- [ ] `NOT STARTED` — Provider integration tests pass with mocked responses.
-- [ ] `NOT STARTED` — Resume parser tests pass.
-- [ ] `NOT STARTED` — Recommendation tests pass.
-- [ ] `NOT STARTED` — End-to-end search flow passes.
-- [ ] `NOT STARTED` — Apply redirect verified.
-- [ ] `NOT STARTED` — API failure path verified.
-- [ ] `NOT STARTED` — Cache/fallback path verified.
-- [ ] `NOT STARTED` — No secrets in repository. *(Verified clean during 2026-12-07 audit, though `.gitignore` and `.env.example` are not created yet.)*
-- [ ] `NOT STARTED` — No resume text or API keys in logs.
-- [ ] `NOT STARTED` — External URL validation tested.
-- [ ] `NEEDS VERIFICATION` — UI reviewed at desktop and narrow widths. *(Automated `AppTest` and headless HTTP `200` checks passed; visual browser inspection could not run because `chrome_devtools` MCP is not connected in this session.)*
-- [ ] `NOT STARTED` — README setup verified from a clean environment.
+- [x] `COMPLETED` — Unit tests pass. *(50/50 unit & `AppTest` tests pass in `tests/unit/`.)*
+- [x] `COMPLETED` — Provider integration tests pass with mocked responses. *(`tests/unit/test_phase2_providers.py` passes.)*
+- [x] `COMPLETED` — Resume parser tests pass. *(`tests/unit/test_phase4_resume.py` passes.)*
+- [x] `COMPLETED` — Recommendation tests pass. *(`tests/unit/test_phase5_matching.py` passes.)*
+- [x] `COMPLETED` — End-to-end search flow passes. *(Verified live with Jooble India search + `recommend_jobs()` and via `AppTest`.)*
+- [ ] `PARTIALLY COMPLETED` — Apply redirect verified. *(Verified `st.link_button` exact `in.jooble.org` URLs in `AppTest`; interactive browser click-through not run.)*
+- [x] `COMPLETED` — API failure path verified. *(Verified timeout, HTTP 401/403/429/500, and invalid JSON handling.)*
+- [x] `COMPLETED` — Cache/fallback path verified. *(Verified policy-gated SQLite cache, TTL expiration, stale fallback, and Demo Mode.)*
+- [x] `COMPLETED` — No secrets in repository. *(`git check-ignore -v .env` confirmed `.env` ignored; `git ls-files` clean; zero hardcoded keys.)*
+- [x] `COMPLETED` — No resume text or API keys in logs. *(Verified `sanitize_secret_text()` and `ResumeProfile.safe_summary()` logging.)*
+- [x] `COMPLETED` — External URL validation tested. *(`validate_job_url()` rejects non-`http`/`https` schemes and preserves valid URLs.)*
+- [ ] `NEEDS VERIFICATION` — UI reviewed at desktop and narrow widths. *(Automated `AppTest` and clean-venv HTTP `200` checks passed; visual browser inspection could not run because `chrome_devtools` MCP is not connected in this session.)*
+- [x] `COMPLETED` — README setup verified from a clean environment. *(Verified in a clean temporary Python 3.12 venv: `pip install -r requirements.txt`, DB init, Demo Mode, missing-credentials handling, and `streamlit run app.py` `/_stcore/health` `200 ok`.)*
 
 ## 10. College Demo Readiness
-- [ ] `NOT STARTED` — Prepare a synthetic text-based resume.
-- [ ] `NOT STARTED` — Verify one live search before presentation.
-- [ ] `NOT STARTED` — Verify listing source and application link.
-- [ ] `NOT STARTED` — Verify resume extraction.
-- [ ] `NOT STARTED` — Verify recommendations and score explanation.
-- [ ] `NOT STARTED` — Save a job and show Library.
-- [ ] `NOT STARTED` — Verify fallback mode.
-- [ ] `NOT STARTED` — Confirm live, cached, and demo labels are visible.
-- [ ] `NOT STARTED` — Prepare a short demo walkthrough.
-- [ ] `NOT STARTED` — Document known limitations honestly.
+- [x] `COMPLETED` — Prepare a synthetic text-based resume. *(`data/sample_resume_synthetic.pdf` generated and verified: 12 skills extracted, zero real PII.)*
+- [x] `COMPLETED` — Verify one live search before presentation. *(Verified live Jooble search for `'Python Developer'` in `'Bengaluru'` on 2026-12-08.)*
+- [x] `COMPLETED` — Verify listing source and application link. *(Verified `LIVE · Jooble` badge and `in.jooble.org` `Apply Now` URLs.)*
+- [x] `COMPLETED` — Verify resume extraction. *(Verified `data/sample_resume_synthetic.pdf` extracts 12 normalized skills.)*
+- [x] `COMPLETED` — Verify recommendations and score explanation. *(Verified live Jooble jobs scored against skills + `AppTest` explanation rendering.)*
+- [x] `COMPLETED` — Save a job and show Library. *(Verified Save, Update Status, filter, and restart persistence in `tests/unit/test_phase6_library.py`.)*
+- [x] `COMPLETED` — Verify fallback mode. *(Verified Demo Mode without credentials in clean temp venv and `AppTest`.)*
+- [x] `COMPLETED` — Confirm live, cached, and demo labels are visible. *(Verified `LIVE`, `CACHED`, `STALE`, and `DEMO` badges/banners.)*
+- [x] `COMPLETED` — Prepare a short demo walkthrough. *(Documented in `docs/COLLEGE_DEMO_GUIDE.md`.)*
+- [x] `COMPLETED` — Document known limitations honestly. *(Documented in `docs/COLLEGE_DEMO_GUIDE.md`, `docs/PROJECT_AUDIT.md`, and `README.md`.)*
 
 ## 11. Evidence Log
 
@@ -145,6 +145,8 @@ Status values:
 | 2026-12-07 | Phase 3 details, filters, cache & demo mode | Completed | Implemented `render_job_details()`, data-driven `src/jobs/filters.py`, SQLite cache (`src/database/`, `src/jobs/cache_service.py`) with Jooble persistence disabled by provider terms policy, `data/demo_jobs.json` + `src/jobs/demo_service.py`, and `LIVE`/`CACHED`/`STALE`/`DEMO` UI badges. `30/30` unit & `AppTest` tests pass. |
 | 2026-12-07 | Phase 4 resume upload, parsing & skill extraction | Completed | Installed/pinned `pymupdf==2.2` and `python-docx==1.2.0`; implemented in-memory `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`) and wired `pages/resume_profile.py` + `pages/dashboard.py`. `38/38` unit & `AppTest` tests pass, including encrypted/scanned/corrupt/privacy checks. |
 | 2026-12-08 | Phase 5 recommendation engine | Completed | Implemented `src/matching/` (`scorer.py`, `explanations.py`), `pages/recommendations.py`, and `st.navigation` integration using deterministic `|M| / |J| * 100` skill-overlap scoring, alignment tie-breakers, and matched/missing skill explanations. `46/46` unit & `AppTest` tests pass. |
+| 2026-12-08 | Phase 6 SQLite persistence & library | Completed | Added `saved_jobs` & `schema_migrations` (`v2`) in `src/database/schema.sql`, `SavedJobsRepository` (`saved_jobs_repo.py`), Save/Remove across `Find Jobs` & `Recommendations`, `My Library` watchlist (`Mark for Watch`, `Watching`, `Watched`) + clear controls, and `Dashboard` real count. `50/50` unit & `AppTest` tests pass. |
+| 2026-12-08 | Phase 7 quality, security & demo readiness | Completed (with limitations) | Audited security/SQL/HTML/logs, verified all 5 `requirements.txt` pins & licenses, ran clean-venv install (`/_stcore/health` `200 ok`), verified live Jooble E2E + `data/sample_resume_synthetic.pdf` (`12` skills), created `docs/COLLEGE_DEMO_GUIDE.md`, and passed `50/50` regression tests. Visual browser check & Adzuna live API remain unverified. |
 
 ## 12. Release Gate
 

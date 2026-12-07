@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
 SCHEMA_PATH = Path(__file__).resolve().with_name("schema.sql")
+CURRENT_SCHEMA_VERSION = 2
 
 
 @contextmanager
@@ -30,7 +32,19 @@ def get_connection(db_path: str | Path) -> Iterator[sqlite3.Connection]:
 
 
 def initialize_database(db_path: str | Path) -> None:
-    """Initialize SQLite cache tables if they do not already exist."""
+    """Initialize SQLite tables and record schema version if not already applied."""
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     with get_connection(db_path) as conn:
         conn.executescript(schema_sql)
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO schema_migrations (version, description, applied_at)
+            VALUES (?, ?, ?)
+            """,
+            (
+                CURRENT_SCHEMA_VERSION,
+                "Job cache tables + saved_jobs library table",
+                now_iso,
+            ),
+        )

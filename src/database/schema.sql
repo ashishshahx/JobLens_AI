@@ -1,6 +1,12 @@
--- JobLens AI — Phase 3 SQLite Job Cache Schema
--- Stores only normalized job metadata for providers with permitted caching.
--- Never store API credentials or personal user data here.
+-- JobLens AI — SQLite Schema (Cache + User Library)
+-- Cache tables (jobs_cache, cache_queries) remain logically separate from
+-- user-library tables (saved_jobs). Never store API credentials or resume PII here.
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY,
+    description TEXT NOT NULL,
+    applied_at TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS cache_queries (
     search_key TEXT PRIMARY KEY,
@@ -38,8 +44,32 @@ CREATE TABLE IF NOT EXISTS cache_query_jobs (
     FOREIGN KEY (search_key) REFERENCES cache_queries(search_key) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS saved_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    title TEXT NOT NULL,
+    company TEXT NOT NULL DEFAULT '',
+    location TEXT NOT NULL DEFAULT '',
+    job_type TEXT NOT NULL DEFAULT '',
+    posted_date TEXT NOT NULL DEFAULT '',
+    job_url TEXT NOT NULL DEFAULT '',
+    data_status TEXT NOT NULL DEFAULT 'live',
+    user_status TEXT NOT NULL DEFAULT 'Mark for Watch'
+        CHECK(user_status IN ('Mark for Watch', 'Watching', 'Watched')),
+    saved_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(provider, job_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_jobs_cache_provider_job_id
     ON jobs_cache(provider, job_id);
 
 CREATE INDEX IF NOT EXISTS idx_cache_queries_expires_at
     ON cache_queries(expires_at);
+
+CREATE INDEX IF NOT EXISTS idx_saved_jobs_status
+    ON saved_jobs(user_status, saved_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_saved_jobs_provider_job
+    ON saved_jobs(provider, job_id);

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from src.config.settings import load_configuration
+from src.database import SavedJobsRepository
 from src.ui import (
     navigate_to,
     render_card,
@@ -43,6 +45,10 @@ def render() -> None:
         else "Upload PDF or DOCX in Resume & Profile"
     )
 
+    saved_count = SavedJobsRepository(
+        load_configuration()["database_path"]
+    ).count_saved_jobs()
+
     # Real local application status (no fabricated counts or metrics)
     c1, c2, c3, c4 = st.columns(4)
     with c1:
@@ -55,8 +61,8 @@ def render() -> None:
     with c2:
         render_stat_card(
             label="Saved Library",
-            value="0",
-            hint="SQLite persistence arrives in Phase 6",
+            value=str(saved_count),
+            hint="Persisted in local SQLite",
             icon="bookmark",
         )
     with c3:

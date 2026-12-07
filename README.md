@@ -38,7 +38,7 @@ Then review:
 
 ## Project status
 
-Phase 0 (Project Foundation) is complete: the local Python 3.12 virtual environment, baseline directory structure, configuration templates, Git repository, and minimal Streamlit health-check entry point (`app.py`) are verified. Feature phases (UI pages, job provider integrations, resume parsing, matching, and SQLite library) are not yet implemented.
+Phases 0–7 are implemented and verified (**50/50** automated unit & Streamlit `AppTest` checks passing, plus live Jooble India smoke verification and clean-environment setup verification). See [docs/COLLEGE_DEMO_GUIDE.md](docs/COLLEGE_DEMO_GUIDE.md) for the demonstration walkthrough and known limitations.
 
 ## Local setup
 

@@ -61,9 +61,9 @@ def render_sidebar_chrome() -> None:
         st.markdown(
             f"""
             <div class="jl-sidebar-footer">
-                <strong>Phase 5 — Recommendations</strong><br/>
+                <strong>Phase 6 — SQLite Library</strong><br/>
                 Version: <code>{APP_VERSION}</code><br/>
-                Explainable skill-overlap job matching active. SQLite saved-job persistence arrives in Phase 6.
+                Saved jobs &amp; watchlist statuses persist locally in SQLite. Resumes remain in-memory only.
             </div>
             """,
             unsafe_allow_html=True,

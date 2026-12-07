@@ -157,10 +157,8 @@ None of the adapters are implemented. Official public documentation was checked 
 
 ## 11. Current Phase & Recommended Next Task
 
-- **Current Phase:** **Phase 5 — Recommendation Engine** (Completed; `46/46` tests passing; ready for Phase 6 approval).
-- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md` Phase 6 — SQLite Persistence and Library):**
-  1. Add `saved_jobs` (and optional `search_history`) schema & parameterized repository in `src/database/`.
-  2. Wire Save/Unsave actions and user-managed watchlist status labels (`Mark for Watch`, `Watching`, `Watched`) in `Find Jobs`, `Recommendations`, and `My Library`.
+- **Current Phase:** **Phase 7 — Quality, Security and Demonstration Readiness** (Completed — **READY WITH LIMITATIONS**; `50/50` tests passing).
+- **Recommended Next Task:** Run a quick visual walkthrough in Chrome/Edge using `docs/COLLEGE_DEMO_GUIDE.md` and `data/sample_resume_synthetic.pdf` before your college demonstration.
 
 ---
 
@@ -229,3 +227,22 @@ None of the adapters are implemented. Official public documentation was checked 
 - **Matching Engine:** Implemented `src/matching/` (`scorer.py`, `explanations.py`, `__init__.py`) using deterministic skill-overlap scoring (`|M| / |J| * 100`) over normalized skills, with optional location/job-type/salary tie-breakers and transparent `Insufficient Description` handling. Zero extra dependencies or external LLM calls added.
 - **UI Integration:** Added `pages/recommendations.py` to `app.py` and `src/ui/navigation.py`, plus a `View Job Recommendations` CTA on `pages/resume_profile.py`.
 - **Verification:** `46/46` unit & `AppTest` tests pass (`tests/unit/test_phase5_matching.py` + all Phase 0–4 regression tests).
+
+---
+
+## 18. Phase 6 SQLite Persistence & Library Results (2026-12-08)
+
+- **Schema & Repository:** Added `saved_jobs` and `schema_migrations` (`v2`) to `src/database/schema.sql`, updated `initialize_database()`, and implemented `SavedJobsRepository` in `src/database/saved_jobs_repo.py` with parameterized SQL, `UNIQUE(provider, job_id)` deduplication, and `RepositoryResult` error handling.
+- **Privacy & Policy Isolation:** `saved_jobs` stores only minimal display/redirect metadata (`title`, `company`, `location`, `job_type`, `posted_date`, `job_url`, `data_status`, `user_status`, timestamps) — no resume text, PII, or Jooble `jobs_cache` rows are persisted. Demo items store `data_status='demo'` and `job_url=''`.
+- **UI Integration:** Added Save/Remove actions to `Find Jobs` cards, `Job Details`, and `Recommendations`; implemented `pages/library.py` with watchlist status labels (`Mark for Watch`, `Watching`, `Watched`), filtering, and confirmed `Clear Saved Library` control; updated `Dashboard` saved count.
+- **Verification:** `50/50` unit & `AppTest` tests pass (`tests/unit/test_phase6_library.py` + all Phase 0–5 regression tests).
+
+---
+
+## 19. Phase 7 Quality, Security & Demo Readiness Results (2026-12-08)
+
+- **Security & Privacy Audit:** `.env` is ignored by `.gitignore` and untracked; zero hardcoded secrets; all SQL queries use `?` placeholders; `unsafe_allow_html` outputs are HTML-escaped; `ResumeProfile.safe_summary()` logs metadata only; Jooble persistence in `jobs_cache` remains disabled by policy.
+- **Clean-Install Verification:** Installed `requirements.txt` into a fresh temporary Python 3.12 venv; verified DB initialization, Demo Mode without credentials, missing-credential error handling, and `streamlit run app.py` `/_stcore/health` (`200 ok`).
+- **Demo Assets:** Created `docs/COLLEGE_DEMO_GUIDE.md` and synthetic `data/sample_resume_synthetic.pdf` (`12` skills extracted, zero real PII).
+- **Regression Suite:** `50/50` unit & `AppTest` tests pass; live Jooble E2E (`Python Developer` in `Bengaluru`) passed (`3` results, `top_score=100.0`).
+- **Remaining Limitations:** Interactive visual browser width/contrast check (`chrome_devtools` MCP unavailable) and live Adzuna API (`ADZUNA_*` unset) remain unverified.
