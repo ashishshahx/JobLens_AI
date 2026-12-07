@@ -1,6 +1,6 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 2 Implemented (Mocked Tests Passing; Live API Smoke Test Pending Credentials) — Ready for Live Credential Test or Phase 3 Approval  
+**Status:** Phase 2 Jooble Live-Verified (Adzuna Live Verification Pending Optional Credentials) — Ready for Phase 3 Approval  
 **Last reviewed:** 2026-12-07  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
@@ -34,18 +34,18 @@ Status values:
 - [x] `COMPLETED` — Verify demo content is labelled. *(Zero fake listings or fabricated metrics; all placeholders explicitly labelled.)*
 
 ## 3. Provider Verification and Integration
-- [ ] `NOT STARTED` — Verify Jooble registration and current API access. *(Local `.env` has no `JOOBLE_API_KEY` configured yet; live smoke test not run.)*
-- [x] `COMPLETED` — Verify Jooble authentication and endpoint from official documentation. *(Documented in `docs/API_PROVIDER_RESEARCH.md`: `POST https://in.jooble.org/api/{api_key}` for India keys, JSON body.)*
-- [ ] `PARTIALLY COMPLETED` — Verify Jooble India coverage and query behavior. *(Confirmed `in.jooble.org` regional key requirement in docs; live India query pending credentials.)*
+- [x] `COMPLETED` — Verify Jooble registration and current API access. *(VERIFIED LIVE on 2026-12-07 via `JOOBLE_API_KEY` in `.env` against `https://in.jooble.org/api`.)*
+- [x] `COMPLETED` — Verify Jooble authentication and endpoint from official documentation. *(Documented in `docs/API_PROVIDER_RESEARCH.md` and verified live: `POST https://in.jooble.org/api/{api_key}`.)*
+- [x] `COMPLETED` — Verify Jooble India coverage and query behavior. *(VERIFIED LIVE: `'Python Developer'` in `'Bengaluru'` returned `totalCount: 22952` and normalized listings; empty query returned `0` listings.)*
 - [x] `COMPLETED` — Verify Jooble quota, rate limits, attribution, display, and retention terms. *(Documented 100 requests/day per key resetting at midnight UTC, source attribution, and caching guidance in `docs/API_PROVIDER_RESEARCH.md`.)*
-- [x] `COMPLETED` — Record verification date and evidence. *(Recorded in `docs/API_PROVIDER_RESEARCH.md` on 2026-12-07.)*
+- [x] `COMPLETED` — Record verification date and evidence. *(Recorded in `docs/API_PROVIDER_RESEARCH.md`, `docs/PROJECT_AUDIT.md`, and Evidence Log on 2026-12-07.)*
 - [x] `COMPLETED` — Implement Jooble adapter. *(`src/providers/jooble.py` with timeouts, HTTP status handling, and URL credential redaction.)*
 - [x] `COMPLETED` — Normalize Jooble results. *(`src/providers/normalizer.py` -> `NormalizedJob`; missing fields left empty, never fabricated.)*
-- [x] `COMPLETED` — Test provider errors and missing fields. *(Verified via mocked unit tests in `tests/unit/test_phase2_providers.py`.)*
-- [x] `COMPLETED` — Verify Adzuna access and current terms. *(Documented `GET https://api.adzuna.com/v1/api/jobs/in/search/{page}`, `app_id`/`app_key`, `Jobs by Adzuna` attribution, and `redirect_url` in `docs/API_PROVIDER_RESEARCH.md`.)*
-- [x] `COMPLETED` — Implement Adzuna adapter only if suitable. *(`src/providers/adzuna.py` implemented as secondary fallback provider.)*
+- [x] `COMPLETED` — Test provider errors and missing fields. *(Verified via mocked unit tests in `tests/unit/test_phase2_providers.py` and live missing `job_type` handling.)*
+- [ ] `BLOCKED` — Verify Adzuna access and current terms. *(Public docs verified; live Adzuna API call `BLOCKED — MISSING CREDENTIALS` because `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` are not set in `.env`.)*
+- [x] `COMPLETED` — Implement Adzuna adapter only if suitable. *(`src/providers/adzuna.py` implemented and verified via mocked unit tests.)*
 - [x] `COMPLETED` — Evaluate JSearch only if needed. *(Evaluated in `docs/API_PROVIDER_RESEARCH.md`; remains deferred per `ADR-004`.)*
-- [ ] `PARTIALLY COMPLETED` — Confirm source and application URL semantics. *(Verified `link` / `redirect_url` in docs and preserved verbatim in normalizer + `Apply Now` button; live URL click-through pending credentials.)*
+- [ ] `PARTIALLY COMPLETED` — Confirm source and application URL semantics. *(Verified live `in.jooble.org` `link` values and `Apply Now` `st.link_button` rendering in `AppTest`; interactive browser click-through `NOT VERIFIED`.)*
 
 ## 4. Job Search and Details
 - [x] `COMPLETED` — Implement search form and validation. *(`pages/find_jobs.py` validates non-empty and max-length queries before calling `src/services/job_search.py`.)*
@@ -140,6 +140,8 @@ Status values:
 | 2026-12-07 | Phase 0 project foundation | Completed | Created `.venv` (`Python 3.12.16`), installed `streamlit==1.68.0` and `python-dotenv==1.2.4`, added `.gitignore`, `.env.example`, `requirements.txt`, `app.py`, baseline dirs, initialized Git, and verified `streamlit run app.py` HTTP `200` health/root responses. |
 | 2026-12-07 | Phase 1 UI foundation & design system | Completed (headless) | Built design tokens (`src/ui/tokens.py`), CSS (`assets/styles/theme.css`), icons (`src/ui/icons.py`), reusable components (`src/ui/components.py`), 5 modular pages (`pages/*.py`), and `st.navigation` router (`app.py`). `py_compile`, `7/7` `AppTest` unit tests, and `streamlit run app.py` HTTP `200` checks passed; visual browser check skipped (`chrome_devtools` MCP unavailable). |
 | 2026-12-07 | Phase 2 job provider research & integration | Implemented (mocked tests) | Documented Jooble/Adzuna/JSearch research in `docs/API_PROVIDER_RESEARCH.md`; built `src/providers/` (`base.py`, `normalizer.py`, `jooble.py`, `adzuna.py`), `src/services/job_search.py`, and `Find Jobs` live search/card integration. `20/20` unit & `AppTest` tests passed; live API smoke test skipped (`.env` credentials not configured). |
+| 2026-12-07 | Phase 2 live API verification check | Blocked (missing credentials) | Confirmed `.env` absent and `JOOBLE_API_KEY`/`ADZUNA_APP_ID`/`ADZUNA_APP_KEY` unset; verified `.gitignore` ignores `.env`, `20/20` mocked & `AppTest` tests pass, and no hardcoded secrets exist. Live Jooble/Adzuna/fallback/browser checks remain `BLOCKED — MISSING CREDENTIALS`. |
+| 2026-12-07 | Phase 2 live Jooble smoke & UI integration | Completed (Jooble live) | Verified `JOOBLE_API_KEY` live against `in.jooble.org/api`: `'Python Developer'` in `'Bengaluru'` returned `totalCount: 22952` and normalized jobs with `in.jooble.org` `Apply Now` links; empty query returned `0`; `AppTest` rendered `20` `Apply Now` buttons; `20/20` unit tests passed. Adzuna live test `BLOCKED — MISSING CREDENTIALS`. |
 
 ## 12. Release Gate
 

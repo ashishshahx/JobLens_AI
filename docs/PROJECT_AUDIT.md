@@ -157,7 +157,7 @@ None of the adapters are implemented. Official public documentation was checked 
 
 ## 11. Current Phase & Recommended Next Task
 
-- **Current Phase:** **Phase 2 — Job Provider Research & Integration** (Implemented & verified with mocked tests; live API smoke test pending user-configured `.env` credentials).
+- **Current Phase:** **Phase 2 — Job Provider Research & Integration** (Jooble primary provider **VERIFIED LIVE**; Adzuna secondary live test `BLOCKED — MISSING CREDENTIALS`; ready for Phase 3 approval).
 - **Recommended Next Task (per `docs/Planning/Implementation_Plan.md`):**
   1. Optional: Configure `JOOBLE_API_KEY` (and/or `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) in a local `.env` file and run a live smoke test on `Find Jobs`.
   2. Proceed to **Phase 3 — Job Details, Filters, Cache and Fallback** (job detail view, supported filters, TTL cache/provenance, rerun-call protection, and labelled `data/demo_jobs.json` fallback).
@@ -196,4 +196,8 @@ None of the adapters are implemented. Official public documentation was checked 
 - **Official API Research:** Documented Jooble (`in.jooble.org/api/{api_key}`), Adzuna (`api.adzuna.com/v1/api/jobs/in/search/{page}`), and JSearch (deferred) in `docs/API_PROVIDER_RESEARCH.md`.
 - **Provider & Service Modules:** Added `src/providers/` (`base.py`, `normalizer.py`, `jooble.py`, `adzuna.py`, `__init__.py`), `src/services/job_search.py`, and updated `src/config/settings.py`, `.env.example`, `requirements.txt` (`requests==2.34.2`), `src/ui/components.py` (`render_job_card`), and `pages/find_jobs.py`.
 - **Verification:** `20/20` unit & `AppTest` tests pass (`tests/unit/test_phase1_ui.py`, `tests/unit/test_phase2_providers.py`) covering auth config, secret URL redaction, timeouts, HTTP errors, invalid JSON, missing fields, URL validation, fallback, and UI rendering.
-- **Limitation:** Live API smoke tests were not executed because `.env` credentials are not configured in the workspace.
+- **Live Verification Status (`2026-12-07`):**
+  - **VERIFIED LIVE (Jooble Primary):** `.env` configured with `JOOBLE_API_KEY`; live India search (`Python Developer` in `Bengaluru`) via `https://in.jooble.org/api` returned `totalCount: 22952` with normalized `NormalizedJob` fields and `in.jooble.org` `Apply Now` links; empty query returned `0` results cleanly; `AppTest` verified `Find Jobs` renders `Live Results from Jooble` and `20` `Apply Now` link buttons.
+  - **BLOCKED — MISSING CREDENTIALS (Adzuna Secondary & Live Fallback):** `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` are not configured in `.env`.
+  - **NOT VERIFIED:** Interactive browser click-through of `Apply Now` (`chrome_devtools` MCP unavailable).
+  - **VERIFIED (Mocked & Security):** `.gitignore` excludes `.env`, no hardcoded secrets in code, URL credential redaction verified, and `20/20` isolated unit/`AppTest` tests pass.

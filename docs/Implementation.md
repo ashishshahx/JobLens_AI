@@ -135,7 +135,7 @@ Update this log when decisions are confirmed or changed.
 
 ## 14. Phase 2 Handover Note (2026-12-07)
 
-- **Current phase:** Phase 2 — Job Provider Research & Integration (Implemented with mocked tests; live API smoke test pending `.env` credentials).
-- **Last completed task:** Created `docs/API_PROVIDER_RESEARCH.md`, `src/providers/` (`base.py`, `normalizer.py`, `jooble.py`, `adzuna.py`), `src/services/job_search.py`, `render_job_card()`, and wired `pages/find_jobs.py` to `search_jobs()`.
-- **Tests run:** `python -m unittest discover -s tests\unit -v` (`20/20` passed).
-- **Next recommended task:** Run live smoke test once `.env` credentials are configured, or proceed to Phase 3 (Job Details, Filters, Cache and Fallback).
+- **Current phase:** Phase 2 — Job Provider Research & Integration (Jooble **VERIFIED LIVE**; Adzuna live test `BLOCKED — MISSING CREDENTIALS`; ready for Phase 3 approval).
+- **Last completed task:** Verified live Jooble India search (`Python Developer` in `Bengaluru` -> `totalCount: 22952`), live empty-result handling (`0` results), `Find Jobs` `AppTest` live integration (`20` `Apply Now` buttons), `.env` gitignore/secret checks, and fixed `test_phase1_ui.py` env isolation (`20/20` tests pass).
+- **Tests run:** `python -m unittest discover -s tests\unit -v` (`20/20` passed); `git check-ignore -v .env` confirmed `.env` is ignored; `3` live Jooble smoke queries passed.
+- **Next recommended task:** Proceed to Phase 3 (Job Details, Filters, Cache and Fallback), or optionally configure `ADZUNA_APP_ID` + `ADZUNA_APP_KEY` in `.env` for Adzuna live smoke testing.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
@@ -75,9 +76,10 @@ class TestPhase1Pages(unittest.TestCase):
         self.assertIn("Invalid Search Query", html_blank)
 
         # Valid submission without configured credentials shows honest unavailable state
-        at.text_input[0].input("Python Developer")
-        at.text_input[1].input("Bengaluru")
-        at.button[0].click().run()
+        with patch("src.services.job_search.build_configured_providers", return_value=[]):
+            at.text_input[0].input("Python Developer")
+            at.text_input[1].input("Bengaluru")
+            at.button[0].click().run()
         self.assertFalse(at.exception)
         html_valid = "\n".join(md.value for md in at.markdown)
         self.assertIn("Job Search Unavailable", html_valid)
