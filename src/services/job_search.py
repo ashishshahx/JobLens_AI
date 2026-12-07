@@ -1,4 +1,4 @@
-"""Job search orchestration service with provider priority and fallback."""
+"""Job search orchestration service with provider priority, policy-aware cache, and Demo Mode."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from typing import Sequence
 
 from src.config.settings import load_configuration, load_provider_credentials
+from src.jobs.cache_service import JobCacheService
+from src.jobs.demo_service import load_demo_jobs
 from src.providers import (
     AdzunaProvider,
     BaseJobProvider,
@@ -20,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(slots=True)
 class JobSearchResponse:
-    """Structured outcome from executing a live job search."""
+    """Structured outcome from executing a job search."""
 
     ok: bool
     jobs: list[NormalizedJob] = field(default_factory=list)
@@ -32,6 +34,8 @@ class JobSearchResponse:
     fetched_at: str | None = None
     total_count: int | None = None
     data_status: str = "unavailable"
+    cache_persisted: bool = False
+    cache_notice: str | None = None
 
 
 def build_configured_providers() -> list[BaseJobProvider]:
@@ -59,15 +63,49 @@ def build_configured_providers() -> list[BaseJobProvider]:
     return [provider for provider in candidates if provider.is_configured()]
 
 
+def _default_cache_service() -> JobCacheService:
+    config = load_configuration()
+    try:
+        ttl = int(config.get("cache_ttl_minutes", "60"))
+    except ValueError:
+        ttl = 60
+    return JobCacheService(
+        db_path=config.get("database_path", "data/job_lens.db"),
+        ttl_minutes=ttl,
+    )
+
+
+def get_demo_search_response(
+    query: str = "",
+    location: str = "",
+) -> JobSearchResponse:
+    """Return explicitly labelled illustrative Demo Mode listings."""
+    jobs = load_demo_jobs(query=query, location=location)
+    fetched_at = jobs[0].fetched_at if jobs else None
+    return JobSearchResponse(
+        ok=True,
+        jobs=jobs,
+        active_provider="Demo Dataset",
+        attempted_providers=["Demo Dataset"],
+        fetched_at=fetched_at,
+        total_count=len(jobs),
+        data_status="demo",
+        cache_persisted=False,
+        cache_notice="Demo Mode uses illustrative fictional sample data only.",
+    )
+
+
 def search_jobs(
     query: str,
     location: str = "",
     *,
     providers: Sequence[BaseJobProvider] | None = None,
+    cache_service: JobCacheService | None = None,
+    use_cache: bool = True,
     page: int = 1,
     limit: int = 20,
 ) -> JobSearchResponse:
-    """Execute a live job search using Jooble primary and Adzuna fallback."""
+    """Execute a job search using permitted SQLite cache and configured live providers."""
     cleaned_query = query.strip()
     cleaned_location = location.strip()
 
@@ -89,10 +127,35 @@ def search_jobs(
             ok=False,
             error_message=(
                 "No job provider credentials are configured. Copy .env.example to .env "
-                "and configure JOOBLE_API_KEY (or ADZUNA_APP_ID and ADZUNA_APP_KEY) locally."
+                "and configure JOOBLE_API_KEY locally, or switch to Demo Mode."
             ),
             data_status="unavailable",
         )
+
+    cache = cache_service or _default_cache_service()
+    stale_candidates: list[tuple[str, list[NormalizedJob], str | None]] = []
+
+    if use_cache:
+        for provider in active_providers:
+            lookup = cache.get_cached_results(
+                cleaned_query, cleaned_location, provider.name
+            )
+            if lookup.hit and lookup.is_fresh and lookup.jobs is not None:
+                return JobSearchResponse(
+                    ok=True,
+                    jobs=lookup.jobs,
+                    active_provider=provider.name,
+                    attempted_providers=[provider.name],
+                    fetched_at=lookup.fetched_at,
+                    total_count=len(lookup.jobs),
+                    data_status="cached",
+                    cache_persisted=True,
+                    cache_notice=f"Served from local SQLite cache (expires {lookup.expires_at}).",
+                )
+            if lookup.hit and not lookup.is_fresh and lookup.jobs is not None:
+                stale_candidates.append(
+                    (provider.name, lookup.jobs, lookup.fetched_at)
+                )
 
     attempted: list[str] = []
     errors: list[str] = []
@@ -111,6 +174,13 @@ def search_jobs(
                 provider.name,
                 len(result.jobs),
             )
+            persisted, policy_note = cache.store_search_results(
+                cleaned_query,
+                cleaned_location,
+                provider.name,
+                result.jobs,
+                fetched_at=result.fetched_at,
+            )
             fallback_used = index > 0
             return JobSearchResponse(
                 ok=True,
@@ -122,10 +192,28 @@ def search_jobs(
                 fetched_at=result.fetched_at,
                 total_count=result.total_count,
                 data_status="live",
+                cache_persisted=persisted,
+                cache_notice=policy_note,
             )
         except ProviderError as exc:
             logger.warning("Provider %s failed: %s", provider.name, exc.message)
             errors.append(exc.message)
+
+    if stale_candidates:
+        provider_name, stale_jobs, stale_fetched_at = stale_candidates[0]
+        return JobSearchResponse(
+            ok=True,
+            jobs=stale_jobs,
+            active_provider=provider_name,
+            attempted_providers=attempted,
+            fallback_used=True,
+            fallback_reason="; ".join(errors),
+            fetched_at=stale_fetched_at,
+            total_count=len(stale_jobs),
+            data_status="stale",
+            cache_persisted=True,
+            cache_notice="Live provider failed; showing expired cached results.",
+        )
 
     return JobSearchResponse(
         ok=False,

@@ -157,10 +157,10 @@ None of the adapters are implemented. Official public documentation was checked 
 
 ## 11. Current Phase & Recommended Next Task
 
-- **Current Phase:** **Phase 2 — Job Provider Research & Integration** (Jooble primary provider **VERIFIED LIVE**; Adzuna secondary live test `BLOCKED — MISSING CREDENTIALS`; ready for Phase 3 approval).
-- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md`):**
-  1. Optional: Configure `JOOBLE_API_KEY` (and/or `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) in a local `.env` file and run a live smoke test on `Find Jobs`.
-  2. Proceed to **Phase 3 — Job Details, Filters, Cache and Fallback** (job detail view, supported filters, TTL cache/provenance, rerun-call protection, and labelled `data/demo_jobs.json` fallback).
+- **Current Phase:** **Phase 3 — Job Details, Filters, Cache and Fallback** (Completed; `30/30` tests passing; ready for Phase 4 approval).
+- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md` Phase 4 — Resume Upload and Parsing):**
+  1. Add PDF (`PyMuPDF`) and DOCX (`python-docx`) extraction dependencies to `requirements.txt` and verify on Python 3.12.
+  2. Implement `src/resume/parser.py` and `src/resume/skill_extractor.py` with upload validation, size limits, graceful encrypted/scanned PDF handling, and zero resume-text logging.
 
 ---
 
@@ -201,3 +201,12 @@ None of the adapters are implemented. Official public documentation was checked 
   - **BLOCKED — MISSING CREDENTIALS (Adzuna Secondary & Live Fallback):** `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` are not configured in `.env`.
   - **NOT VERIFIED:** Interactive browser click-through of `Apply Now` (`chrome_devtools` MCP unavailable).
   - **VERIFIED (Mocked & Security):** `.gitignore` excludes `.env`, no hardcoded secrets in code, URL credential redaction verified, and `20/20` isolated unit/`AppTest` tests pass.
+
+---
+
+## 15. Phase 3 Details, Filters, Cache & Demo Mode Results (2026-12-07)
+
+- **Job Details & Filters:** Added `render_job_details()`, `format_salary_range()`, and data-aware `src/jobs/filters.py` (`keyword`, `location`, `company`, `job_type`, `posted_within`, `min_salary`, `Clear Filters`, and live result count). Filters unavailable in the current dataset are automatically hidden.
+- **SQLite Cache & Policy Compliance:** Added `src/database/` (`schema.sql`, `connection.py`) and `src/jobs/cache_service.py` with normalized SHA-256 query keys, configurable TTL, duplicate job prevention, and `PROVIDER_CACHE_POLICY`. Because Jooble public terms do not explicitly authorize persistent local SQLite warehousing of listings, Jooble persistence is disabled by default while live search remains active.
+- **Demo Mode:** Added `data/demo_jobs.json` (6 fictional India roles, `job_url=""`) and `src/jobs/demo_service.py` with explicit `DEMO MODE` banners and disabled `Apply Now` controls.
+- **Verification:** `30/30` unit & `AppTest` tests pass (`tests/unit/test_phase1_ui.py`, `tests/unit/test_phase2_providers.py`, `tests/unit/test_phase3.py`).

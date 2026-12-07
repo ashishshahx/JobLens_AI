@@ -123,6 +123,7 @@ A task is done only when:
 | ADR-006 | No automatic job application | Locked scope | User applies on the original provider/company destination |
 | ADR-007 | Use `st.navigation` + `pages/` + inline Lucide SVGs with centralized CSS | Implemented (Phase 1) | Keeps navigation native to Streamlit 1.68 while isolating CSS tokens in `assets/styles/theme.css` and `src/ui/tokens.py` without extra icon dependencies |
 | ADR-008 | Jooble primary (`in.jooble.org/api`) + Adzuna secondary (`in`) with URL secret redaction | Implemented (Phase 2) | Verified India endpoints in `docs/API_PROVIDER_RESEARCH.md`; credentials redacted in `sanitize_secret_text()` before logging/UI display |
+| ADR-009 | Policy-gated SQLite cache (`Jooble` persistence disabled by default) | Implemented (Phase 3) | SQLite cache (`jobs_cache`, `cache_queries`) enforces `DEFAULT_PROVIDER_CACHE_POLICIES` so unpermitted provider listings are never persisted |
 
 Update this log when decisions are confirmed or changed.
 
@@ -139,3 +140,10 @@ Update this log when decisions are confirmed or changed.
 - **Last completed task:** Verified live Jooble India search (`Python Developer` in `Bengaluru` -> `totalCount: 22952`), live empty-result handling (`0` results), `Find Jobs` `AppTest` live integration (`20` `Apply Now` buttons), `.env` gitignore/secret checks, and fixed `test_phase1_ui.py` env isolation (`20/20` tests pass).
 - **Tests run:** `python -m unittest discover -s tests\unit -v` (`20/20` passed); `git check-ignore -v .env` confirmed `.env` is ignored; `3` live Jooble smoke queries passed.
 - **Next recommended task:** Proceed to Phase 3 (Job Details, Filters, Cache and Fallback), or optionally configure `ADZUNA_APP_ID` + `ADZUNA_APP_KEY` in `.env` for Adzuna live smoke testing.
+
+## 15. Phase 3 Handover Note (2026-12-07)
+
+- **Current phase:** Phase 3 — Job Details, Filters, Cache & Demo Mode (Complete; ready for Phase 4 approval).
+- **Last completed task:** Implemented `render_job_details()`, data-driven `src/jobs/filters.py`, policy-gated SQLite cache (`src/database/`, `src/jobs/cache_service.py`), explicit Demo Mode (`data/demo_jobs.json`, `src/jobs/demo_service.py`), and `LIVE`/`CACHED`/`STALE`/`DEMO` status indicators in `pages/find_jobs.py`.
+- **Tests run:** `python -m unittest discover -s tests\unit -v` (`30/30` passed).
+- **Next recommended task:** Phase 4 — Resume Upload and Parsing (`PyMuPDF` + `python-docx`, validation, skill dictionary, and normalization).

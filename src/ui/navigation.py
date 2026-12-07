@@ -22,8 +22,16 @@ def init_session_state() -> None:
     defaults: dict[str, object] = {
         "search_query": "",
         "search_location": "",
+        "search_mode": "Live Search (Jooble)",
         "last_search_attempt": None,
         "last_search_response": None,
+        "selected_job": None,
+        "filter_keyword": "",
+        "filter_location": "",
+        "filter_company": "All",
+        "filter_job_type": "All",
+        "filter_posted_within": "All",
+        "filter_min_salary": 0,
         "layout_density": "Comfortable",
         "preview_ui_state": "None",
     }
@@ -51,9 +59,9 @@ def render_sidebar_chrome() -> None:
         st.markdown(
             f"""
             <div class="jl-sidebar-footer">
-                <strong>Phase 2 — Live Job Search</strong><br/>
+                <strong>Phase 3 — Details, Filters, Cache &amp; Demo</strong><br/>
                 Version: <code>{APP_VERSION}</code><br/>
-                Jooble &amp; Adzuna adapters active when configured. Caching, resume parsing, and SQLite persistence arrive in Phases 3–6.
+                Live Jooble search, job details, data-driven filters, policy-aware SQLite cache, and explicit Demo Mode.
             </div>
             """,
             unsafe_allow_html=True,

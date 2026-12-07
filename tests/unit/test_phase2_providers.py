@@ -313,7 +313,7 @@ class TestFindJobsPageIntegration(unittest.TestCase):
             at.button[0].click().run()
             self.assertFalse(at.exception)
             rendered = "\n".join(md.value for md in at.markdown)
-            self.assertIn("Live Results from Jooble", rendered)
+            self.assertIn("LIVE · Jooble", rendered)
             self.assertIn("Python Engineer", rendered)
             self.assertTrue(len(at.get("link_button")) >= 1)
 

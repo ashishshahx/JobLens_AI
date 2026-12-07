@@ -1,6 +1,6 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 2 Jooble Live-Verified (Adzuna Live Verification Pending Optional Credentials) — Ready for Phase 3 Approval  
+**Status:** Phase 3 Complete (30/30 Tests Passing) — Ready for Phase 4 Approval  
 **Last reviewed:** 2026-12-07  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
@@ -49,25 +49,25 @@ Status values:
 
 ## 4. Job Search and Details
 - [x] `COMPLETED` — Implement search form and validation. *(`pages/find_jobs.py` validates non-empty and max-length queries before calling `src/services/job_search.py`.)*
-- [ ] `NOT STARTED` — Implement supported filters. *(Phase 3; filter controls remain disabled placeholders.)*
-- [x] `COMPLETED` — Display normalized job cards. *(`render_job_card()` in `src/ui/components.py`, verified via `AppTest` with mocked `search_jobs`.)*
-- [x] `COMPLETED` — Display provider/source labels. *(Shows `Live · Jooble` / `Live · Adzuna`, fallback notice, and `Jobs by Adzuna` attribution.)*
-- [ ] `PARTIALLY COMPLETED` — Display live/cached/demo status. *(Live status badge implemented; cached/demo statuses belong to Phase 3.)*
-- [ ] `NOT STARTED` — Implement job details view. *(Phase 3.)*
+- [x] `COMPLETED` — Implement supported filters. *(`src/jobs/filters.py` + `pages/find_jobs.py`: keyword, location, company, job type, date posted, salary range — exposing only filters backed by actual result data, plus Clear Filters and result count.)*
+- [x] `COMPLETED` — Display normalized job cards. *(`render_job_card()` in `src/ui/components.py`, verified via `AppTest`.)*
+- [x] `COMPLETED` — Display provider/source labels. *(Shows `LIVE`/`CACHED`/`STALE`/`DEMO` + provider source and `Jobs by Adzuna` attribution.)*
+- [x] `COMPLETED` — Display live/cached/demo status. *(`_freshness_badge()` and `_render_status_banner()` distinguish `LIVE`, `CACHED`, `STALE`, and `DEMO` with timestamps.)*
+- [x] `COMPLETED` — Implement job details view. *(`render_job_details()` in `src/ui/components.py` with `"View Details"` / `"← Back to Search Results"` and `"Not provided"` fallbacks.)*
 - [x] `COMPLETED` — Validate application URL. *(`validate_job_url()` in `src/providers/normalizer.py` checks `http`/`https` scheme and netloc without altering URL.)*
-- [x] `COMPLETED` — Implement Apply Now external redirect. *(`st.link_button("Apply Now", url=job_url)` rendered when `job_url` is valid.)*
-- [x] `COMPLETED` — Handle missing application URL. *(Disabled `Apply Link Unavailable` button rendered when `job_url` is empty.)*
-- [ ] `NOT STARTED` — Add bounded result count/pagination where practical. *(Default `limit=20` in service; UI pagination belongs to Phase 3.)*
+- [x] `COMPLETED` — Implement Apply Now external redirect. *(`st.link_button("Apply Now", url=job_url)` rendered for valid live/cached URLs.)*
+- [x] `COMPLETED` — Handle missing application URL. *(Disabled `Apply Link Unavailable` and `Apply Disabled (Demo)` buttons rendered when URL is missing or in Demo Mode.)*
+- [ ] `PARTIALLY COMPLETED` — Add bounded result count/pagination where practical. *(Default `limit=20` in Jooble/service; multi-page UI pagination not yet added.)*
 
 ## 5. Cache and Fallback
-- [ ] `NOT STARTED` — Design cache key.
-- [ ] `NOT STARTED` — Implement cache TTL.
-- [ ] `NOT STARTED` — Prevent API calls on unrelated Streamlit reruns.
-- [ ] `NOT STARTED` — Persist provider and fetched timestamp.
-- [ ] `NOT STARTED` — Respect provider cache/retention terms.
-- [ ] `NOT STARTED` — Display cache age/status.
-- [ ] `NOT STARTED` — Implement explicit demo mode.
-- [ ] `NOT STARTED` — Ensure demo records are never presented as live jobs.
+- [x] `COMPLETED` — Design cache key. *(`build_search_key()` in `src/jobs/cache_service.py` normalizes query, location, and provider into SHA-256 key.)*
+- [x] `COMPLETED` — Implement cache TTL. *(Configurable `CACHE_TTL_MINUTES` checked via `expires_at` in `JobCacheService`.)*
+- [x] `COMPLETED` — Prevent API calls on unrelated Streamlit reruns. *(`st.session_state["last_search_response"]` persists results across filter/detail reruns without re-calling APIs.)*
+- [x] `COMPLETED` — Persist provider and fetched timestamp. *(Stored in `cache_queries` and `jobs_cache` tables for permitted providers.)*
+- [x] `COMPLETED` — Respect provider cache/retention terms. *(`DEFAULT_PROVIDER_CACHE_POLICIES` disables persistent SQLite storage for Jooble because public terms do not explicitly authorize long-term listing warehousing; live search remains active.)*
+- [x] `COMPLETED` — Display cache age/status. *(`CACHED` and `STALE CACHE` banners display `fetched_at` and expiration info.)*
+- [x] `COMPLETED` — Implement explicit demo mode. *(`data/demo_jobs.json`, `src/jobs/demo_service.py`, and `Demo Mode (Sample Data)` toggle in `pages/find_jobs.py`.)*
+- [x] `COMPLETED` — Ensure demo records are never presented as live jobs. *(Persistent `DEMO MODE` banner, fictional companies, `data_status="demo"`, and Apply Now disabled.)*
 
 ## 6. Resume Analysis
 - [ ] `NOT STARTED` — Implement upload validation.
@@ -142,6 +142,7 @@ Status values:
 | 2026-12-07 | Phase 2 job provider research & integration | Implemented (mocked tests) | Documented Jooble/Adzuna/JSearch research in `docs/API_PROVIDER_RESEARCH.md`; built `src/providers/` (`base.py`, `normalizer.py`, `jooble.py`, `adzuna.py`), `src/services/job_search.py`, and `Find Jobs` live search/card integration. `20/20` unit & `AppTest` tests passed; live API smoke test skipped (`.env` credentials not configured). |
 | 2026-12-07 | Phase 2 live API verification check | Blocked (missing credentials) | Confirmed `.env` absent and `JOOBLE_API_KEY`/`ADZUNA_APP_ID`/`ADZUNA_APP_KEY` unset; verified `.gitignore` ignores `.env`, `20/20` mocked & `AppTest` tests pass, and no hardcoded secrets exist. Live Jooble/Adzuna/fallback/browser checks remain `BLOCKED — MISSING CREDENTIALS`. |
 | 2026-12-07 | Phase 2 live Jooble smoke & UI integration | Completed (Jooble live) | Verified `JOOBLE_API_KEY` live against `in.jooble.org/api`: `'Python Developer'` in `'Bengaluru'` returned `totalCount: 22952` and normalized jobs with `in.jooble.org` `Apply Now` links; empty query returned `0`; `AppTest` rendered `20` `Apply Now` buttons; `20/20` unit tests passed. Adzuna live test `BLOCKED — MISSING CREDENTIALS`. |
+| 2026-12-07 | Phase 3 details, filters, cache & demo mode | Completed | Implemented `render_job_details()`, data-driven `src/jobs/filters.py`, SQLite cache (`src/database/`, `src/jobs/cache_service.py`) with Jooble persistence disabled by provider terms policy, `data/demo_jobs.json` + `src/jobs/demo_service.py`, and `LIVE`/`CACHED`/`STALE`/`DEMO` UI badges. `30/30` unit & `AppTest` tests pass. |
 
 ## 12. Release Gate
 

@@ -208,30 +208,62 @@ def render_error_state(
     )
 
 
-def render_job_card(job: object, index: int) -> None:
-    """Render a normalized job listing card with provenance and Apply Now link."""
+def _freshness_badge(data_status: str, source: str) -> str:
+    """Return a consistent status badge for LIVE, CACHED, STALE, or DEMO."""
+    normalized = (data_status or "live").strip().lower()
+    variant_map = {
+        "live": "success",
+        "cached": "info",
+        "stale": "warning",
+        "demo": "upcoming",
+    }
+    label = f"{normalized.upper()} · {source}"
+    return badge_html(label, variant=variant_map.get(normalized, "neutral"))
+
+
+def format_salary_range(
+    salary_min: float | None,
+    salary_max: float | None,
+) -> str:
+    """Format optional numeric salary bounds without fabricating missing values."""
+    if salary_min is not None and salary_max is not None:
+        return f"{salary_min:,.0f} - {salary_max:,.0f}"
+    if salary_min is not None:
+        return f"From {salary_min:,.0f}"
+    if salary_max is not None:
+        return f"Up to {salary_max:,.0f}"
+    return "Not provided"
+
+
+def render_job_card(job: object, index: int) -> bool:
+    """Render a normalized job listing card and return True if View Details is clicked."""
     title = getattr(job, "title", "") or "Untitled Role"
-    company = getattr(job, "company", "") or "Company not provided"
-    location = getattr(job, "location", "") or "Location not provided"
-    description = getattr(job, "description", "") or "No description preview supplied by provider."
-    if len(description) > 280:
-        description = f"{description[:277].rstrip()}..."
+    company = getattr(job, "company", "") or "Not provided"
+    location = getattr(job, "location", "") or "Not provided"
+    description = (
+        getattr(job, "description", "")
+        or "No description preview supplied by provider."
+    )
+    if len(description) > 260:
+        description = f"{description[:257].rstrip()}..."
     job_type = getattr(job, "job_type", "")
     posted_date = getattr(job, "posted_date", "")
     source = getattr(job, "source", "Unknown")
-    data_status = getattr(job, "data_status", "live").capitalize()
+    data_status = getattr(job, "data_status", "live").lower()
     job_url = getattr(job, "job_url", "")
+    job_id = getattr(job, "job_id", index)
 
-    badges = [badge_html(f"{data_status} · {source}", variant="success" if data_status == "Live" else "neutral")]
+    badges = [_freshness_badge(data_status, source)]
     if job_type:
         badges.append(badge_html(job_type, variant="info"))
 
     meta_parts = [f"Company: {company}", f"Location: {location}"]
     if posted_date:
-        meta_parts.append(f"Posted: {posted_date}")
+        meta_parts.append(f"Posted: {posted_date[:10]}")
 
+    view_clicked = False
     with st.container(border=True):
-        top_left, top_right = st.columns([3, 1.3])
+        top_left, top_right = st.columns([3, 1.4])
         with top_left:
             st.markdown(f"**{escape(title)}**")
             st.caption(" · ".join(meta_parts))
@@ -243,12 +275,27 @@ def render_job_card(job: object, index: int) -> None:
 
         st.write(description)
 
-        action_left, action_right = st.columns([3, 1.3])
-        with action_left:
+        c_attr, c_details, c_apply = st.columns([2, 1.1, 1.2])
+        with c_attr:
             if source == "Adzuna":
                 st.caption("Jobs by Adzuna")
-        with action_right:
-            if job_url:
+            elif data_status == "demo":
+                st.caption("DEMO DATA — Illustrative sample only")
+        with c_details:
+            view_clicked = st.button(
+                "View Details",
+                key=f"view_details_{index}_{job_id}",
+                use_container_width=True,
+            )
+        with c_apply:
+            if data_status == "demo":
+                st.button(
+                    "Apply Disabled (Demo)",
+                    disabled=True,
+                    key=f"apply_demo_{index}_{job_id}",
+                    use_container_width=True,
+                )
+            elif job_url:
                 st.link_button(
                     "Apply Now",
                     url=job_url,
@@ -259,6 +306,87 @@ def render_job_card(job: object, index: int) -> None:
                 st.button(
                     "Apply Link Unavailable",
                     disabled=True,
-                    key=f"apply_unavailable_{index}_{getattr(job, 'job_id', index)}",
+                    key=f"apply_unavailable_{index}_{job_id}",
                     use_container_width=True,
                 )
+    return view_clicked
+
+
+def render_job_details(job: object) -> None:
+    """Render the full Job Details view for a selected NormalizedJob."""
+    title = getattr(job, "title", "") or "Untitled Role"
+    company = getattr(job, "company", "") or "Not provided"
+    location = getattr(job, "location", "") or "Not provided"
+    description = getattr(job, "description", "") or "No description provided by source."
+    job_type = getattr(job, "job_type", "") or "Not provided"
+    salary_text = format_salary_range(
+        getattr(job, "salary_min", None),
+        getattr(job, "salary_max", None),
+    )
+    posted_date = getattr(job, "posted_date", "") or "Not provided"
+    source = getattr(job, "source", "Unknown")
+    data_status = getattr(job, "data_status", "live").lower()
+    fetched_at = getattr(job, "fetched_at", "") or "Not provided"
+    job_url = getattr(job, "job_url", "")
+
+    if data_status == "demo":
+        render_info_banner(
+            title="DEMO MODE",
+            message=(
+                "This is an illustrative sample listing with fictional company data. "
+                "It is not a live open vacancy and Apply Now is disabled."
+            ),
+            variant="warning",
+        )
+
+    with st.container(border=True):
+        top_left, top_right = st.columns([3, 1.3])
+        with top_left:
+            st.subheader(title)
+            st.caption(f"{company} · {location}")
+        with top_right:
+            st.markdown(
+                f"<div style='text-align:right;'>{_freshness_badge(data_status, source)}</div>",
+                unsafe_allow_html=True,
+            )
+
+        st.divider()
+
+        m1, m2, m3, m4 = st.columns(4)
+        with m1:
+            st.markdown("**Job Type**")
+            st.write(job_type)
+        with m2:
+            st.markdown("**Salary**")
+            st.write(salary_text)
+        with m3:
+            st.markdown("**Posted Date**")
+            st.write(posted_date)
+        with m4:
+            st.markdown("**Fetched At**")
+            st.write(fetched_at)
+
+        st.divider()
+        st.markdown("**Job Description**")
+        st.write(description)
+
+        st.divider()
+        st.markdown("**Source & Application Link**")
+        st.write(f"- Source / Provider: `{source}` (`{data_status.upper()}`)")
+        if data_status == "demo":
+            st.write("- Original Application URL: `Disabled in Demo Mode`")
+            st.button(
+                "Apply Now (Disabled in Demo Mode)",
+                disabled=True,
+                key=f"details_apply_demo_{getattr(job, 'job_id', 'demo')}",
+            )
+        elif job_url:
+            st.write(f"- Original Application URL: {job_url}")
+            st.link_button("Apply Now", url=job_url, type="primary")
+        else:
+            st.write("- Original Application URL: `Unavailable`")
+            st.button(
+                "Apply Link Unavailable",
+                disabled=True,
+                key=f"details_apply_missing_{getattr(job, 'job_id', 'missing')}",
+            )
