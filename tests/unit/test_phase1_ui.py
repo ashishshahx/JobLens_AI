@@ -40,6 +40,7 @@ class TestPhase1Pages(unittest.TestCase):
             ("pages/find_jobs.py", "Find Jobs"),
             ("pages/library.py", "My Library"),
             ("pages/resume_profile.py", "Resume &amp; Profile"),
+            ("pages/recommendations.py", "Recommendations"),
             ("pages/settings.py", "Settings"),
             ("pages/dashboard.py", "Welcome to JobLens AI"),
         ]

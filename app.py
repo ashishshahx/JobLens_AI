@@ -50,6 +50,11 @@ def main() -> None:
             icon=":material/description:",
         ),
         st.Page(
+            "pages/recommendations.py",
+            title="Recommendations",
+            icon=":material/recommend:",
+        ),
+        st.Page(
             "pages/settings.py",
             title="Settings",
             icon=":material/settings:",

@@ -11,7 +11,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 APP_TITLE = "JobLens AI"
-APP_VERSION = "0.4.0-phase4"
+APP_VERSION = "0.5.0-phase5"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_DIRECTORIES = ("src", "pages", "assets", "data", "tests", "docs")
 

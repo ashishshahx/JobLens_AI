@@ -124,6 +124,7 @@ A task is done only when:
 | ADR-007 | Use `st.navigation` + `pages/` + inline Lucide SVGs with centralized CSS | Implemented (Phase 1) | Keeps navigation native to Streamlit 1.68 while isolating CSS tokens in `assets/styles/theme.css` and `src/ui/tokens.py` without extra icon dependencies |
 | ADR-008 | Jooble primary (`in.jooble.org/api`) + Adzuna secondary (`in`) with URL secret redaction | Implemented (Phase 2) | Verified India endpoints in `docs/API_PROVIDER_RESEARCH.md`; credentials redacted in `sanitize_secret_text()` before logging/UI display |
 | ADR-009 | Policy-gated SQLite cache (`Jooble` persistence disabled by default) | Implemented (Phase 3) | SQLite cache (`jobs_cache`, `cache_queries`) enforces `DEFAULT_PROVIDER_CACHE_POLICIES` so unpermitted provider listings are never persisted |
+| ADR-010 | Deterministic skill-overlap scoring (`skill_overlap_v1`) with attribute tie-breakers | Implemented (Phase 5) | Uses exact `|M| / |J| * 100` formula over normalized skills without external LLMs; attribute alignment (`location`, `job_type`, `salary`) acts as transparent tie-breaker and explanation context |
 
 Update this log when decisions are confirmed or changed.
 
@@ -154,3 +155,10 @@ Update this log when decisions are confirmed or changed.
 - **Last completed task:** Installed/pinned `pymupdf==2.2` and `python-docx==1.2.0`; implemented in-memory `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`) and wired `pages/resume_profile.py` + `pages/dashboard.py`.
 - **Tests run:** `python -m unittest discover -s tests\unit -v` (`38/38` passed).
 - **Next recommended task:** Phase 5 — Recommendation Engine (`src/matching/scorer.py`, `src/matching/explanations.py`, and Recommendations view).
+
+## 17. Phase 5 Handover Note (2026-12-08)
+
+- **Current phase:** Phase 5 — Recommendation Engine (Complete; ready for Phase 6 approval).
+- **Last completed task:** Implemented `src/matching/` (`scorer.py`, `explanations.py`), `pages/recommendations.py`, and `st.navigation` integration with `AppTest` and unit test coverage.
+- **Tests run:** `python -m unittest discover -s tests\unit -v` (`46/46` passed).
+- **Next recommended task:** Phase 6 — SQLite Persistence and Library (`saved_jobs` table, parameterized repositories, Save/Unsave, watchlist status labels, and clear/reset controls).

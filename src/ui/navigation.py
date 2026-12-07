@@ -13,6 +13,7 @@ PAGE_PATHS: dict[str, str] = {
     "find_jobs": "pages/find_jobs.py",
     "library": "pages/library.py",
     "resume_profile": "pages/resume_profile.py",
+    "recommendations": "pages/recommendations.py",
     "settings": "pages/settings.py",
 }
 
@@ -60,9 +61,9 @@ def render_sidebar_chrome() -> None:
         st.markdown(
             f"""
             <div class="jl-sidebar-footer">
-                <strong>Phase 4 — Resume Parsing</strong><br/>
+                <strong>Phase 5 — Recommendations</strong><br/>
                 Version: <code>{APP_VERSION}</code><br/>
-                PDF/DOCX resume extraction and skill normalization active. Recommendations and SQLite library arrive in Phases 5–6.
+                Explainable skill-overlap job matching active. SQLite saved-job persistence arrives in Phase 6.
             </div>
             """,
             unsafe_allow_html=True,

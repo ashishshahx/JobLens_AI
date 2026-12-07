@@ -157,10 +157,10 @@ None of the adapters are implemented. Official public documentation was checked 
 
 ## 11. Current Phase & Recommended Next Task
 
-- **Current Phase:** **Phase 4 — Resume Upload and Parsing** (Completed; `38/38` tests passing; ready for Phase 5 approval).
-- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md` Phase 5 — Recommendation Engine):**
-  1. Implement `src/matching/scorer.py` and `src/matching/explanations.py` using deterministic skill-overlap scoring (`|M| / |J| x 100`).
-  2. Integrate ranked recommendations and matched/missing skill explanations into `pages/recommendations.py` and navigation.
+- **Current Phase:** **Phase 5 — Recommendation Engine** (Completed; `46/46` tests passing; ready for Phase 6 approval).
+- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md` Phase 6 — SQLite Persistence and Library):**
+  1. Add `saved_jobs` (and optional `search_history`) schema & parameterized repository in `src/database/`.
+  2. Wire Save/Unsave actions and user-managed watchlist status labels (`Mark for Watch`, `Watching`, `Watched`) in `Find Jobs`, `Recommendations`, and `My Library`.
 
 ---
 
@@ -215,7 +215,17 @@ None of the adapters are implemented. Official public documentation was checked 
 
 ## 16. Phase 4 Resume Upload & Parsing Results (2026-12-07)
 
-- **Dependencies:** Installed and pinned `pymupdf==2.2` and `python-docx==1.2.0` in `.venv` (`Python 3.12.16`) and `requirements.txt`.
-- **Resume Processing:** Implemented `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`, `__init__.py`) with extension, size, and PDF/DOCX signature validation, in-memory parsing (zero temp files), graceful handling for `scanned_pdf`, `encrypted_pdf`, `corrupt_file`, `empty`, and `invalid_file` states, boundary-aware skill normalization, and privacy-safe logging.
+- **Dependencies & Licensing:** Installed and pinned `pymupdf==2.2` and `python-docx==1.2.0` in `.venv` (`Python 3.12.16`) and `requirements.txt` (all 5 pins verified against `pip show`).
+  - `pymupdf==2.2`: **Dual Licensed — GNU AGPL-3.0 or Artifex Commercial License**. Acceptable for local college-project demonstration; public/hosted network deployment under AGPL-3.0 triggers AGPL source-disclosure obligations, and closed-source commercial use requires an Artifex Commercial License (or replacing with a permissive library such as `pypdf`).
+  - `python-docx==1.2.0`: **MIT License** (permissive).
+- **Resume Processing:** Implemented `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`, `__init__.py`) with extension, size, and PDF/DOCX signature validation, in-memory parsing (zero temp files), graceful handling for `scanned_pdf`, `encrypted_pdf`, `corrupt_file`, `empty`, and `invalid_file` states, boundary-aware skill normalization, and privacy-safe logging (neither resume text nor filenames are logged or persisted to SQLite).
 - **UI Integration:** Wired `pages/resume_profile.py` and updated `pages/dashboard.py` resume status metric.
 - **Verification:** `38/38` unit & `AppTest` tests pass (`tests/unit/test_phase4_resume.py` + all Phase 0–3 tests).
+
+---
+
+## 17. Phase 5 Recommendation Engine Results (2026-12-08)
+
+- **Matching Engine:** Implemented `src/matching/` (`scorer.py`, `explanations.py`, `__init__.py`) using deterministic skill-overlap scoring (`|M| / |J| * 100`) over normalized skills, with optional location/job-type/salary tie-breakers and transparent `Insufficient Description` handling. Zero extra dependencies or external LLM calls added.
+- **UI Integration:** Added `pages/recommendations.py` to `app.py` and `src/ui/navigation.py`, plus a `View Job Recommendations` CTA on `pages/resume_profile.py`.
+- **Verification:** `46/46` unit & `AppTest` tests pass (`tests/unit/test_phase5_matching.py` + all Phase 0–4 regression tests).

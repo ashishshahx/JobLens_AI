@@ -1,7 +1,7 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 4 Complete (38/38 Tests Passing) — Ready for Phase 5 Approval  
-**Last reviewed:** 2026-12-07  
+**Status:** Phase 5 Complete (46/46 Tests Passing) — Ready for Phase 6 Approval  
+**Last reviewed:** 2026-12-08  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
 Status values:
@@ -27,7 +27,7 @@ Status values:
 - [x] `COMPLETED` — Build dashboard. *(`pages/dashboard.py` with real status cards, quick search/resume entry points, and empty state; verified via `AppTest`.)*
 - [x] `COMPLETED` — Build Find Jobs page. *(`pages/find_jobs.py` with validated search form, disabled Phase 3 filter placeholders, and empty state; verified via `AppTest`.)*
 - [x] `COMPLETED` — Build Resume Analyzer page. *(`pages/resume_profile.py` UI shell with PDF/DOCX format info, disabled Phase 4 uploader placeholder, and empty profile state; verified via `AppTest`.)*
-- [ ] `NOT STARTED` — Build Recommendations page. *(Deferred to Phase 5; Phase 1 navigation implements the 5 requested shells: Dashboard, Find Jobs, My Library, Resume & Profile, Settings.)*
+- [x] `COMPLETED` — Build Recommendations page. *(`pages/recommendations.py` integrated into `app.py` navigation and verified via `AppTest`.)*
 - [x] `COMPLETED` — Build Library page. *(`pages/library.py` with `Mark for Watch`, `Watching`, `Watched` status labels, disabled filter, and empty state; verified via `AppTest`.)*
 - [x] `COMPLETED` — Build loading, empty, error, and success states. *(`src/ui/components.py` reusable state components; verified via `AppTest` in `Find Jobs` and `Settings`.)*
 - [x] `COMPLETED` — Verify all visible controls have real behavior or clear disabled/prototype labels. *(Verified in code and `AppTest`; unbuilt backend controls are disabled and labelled with target phase.)*
@@ -83,15 +83,15 @@ Status values:
 - [x] `COMPLETED` — Confirm temporary data cleanup behavior. *(In-memory `BytesIO` / `stream=` parsing writes zero temporary files to disk.)*
 
 ## 7. Recommendation Engine
-- [ ] `NOT STARTED` — Extract job skills from available descriptions.
-- [ ] `NOT STARTED` — Implement documented score formula.
-- [ ] `NOT STARTED` — Deduplicate skills before scoring.
-- [ ] `NOT STARTED` — Implement matched-skill explanation.
-- [ ] `NOT STARTED` — Implement missing-skill explanation where reliable.
-- [ ] `NOT STARTED` — Handle insufficient descriptions.
-- [ ] `NOT STARTED` — Sort recommendations.
-- [ ] `NOT STARTED` — Test perfect, partial, zero, and empty matches.
-- [ ] `NOT STARTED` — Label score as an estimate, not hiring probability.
+- [x] `COMPLETED` — Extract job skills from available descriptions. *(Reuses `extract_skills()` on normalized `title + description` in `src/matching/scorer.py`.)*
+- [x] `COMPLETED` — Implement documented score formula. *(Deterministic `|M| / |J| * 100` in `score_job()`, with location/job-type/salary alignment tie-breakers.)*
+- [x] `COMPLETED` — Deduplicate skills before scoring. *(`_normalize_skill_set()` and `extract_skills()` deduplicate both resume and job skills.)*
+- [x] `COMPLETED` — Implement matched-skill explanation. *(`build_match_explanation()` and green `Matched Skills` pills in `pages/recommendations.py`.)*
+- [x] `COMPLETED` — Implement missing-skill explanation where reliable. *(`build_match_explanation()` and warning `Missing Skills` pills in `pages/recommendations.py`.)*
+- [x] `COMPLETED` — Handle insufficient descriptions. *(Withholds score and shows `Insufficient Description` when job skills or resume skills are empty.)*
+- [x] `COMPLETED` — Sort recommendations. *(`recommend_jobs()` ranks deterministically by score, matched count, alignment preferences, and title.)*
+- [x] `COMPLETED` — Test perfect, partial, zero, and empty matches. *(Verified in `tests/unit/test_phase5_matching.py`.)*
+- [x] `COMPLETED` — Label score as an estimate, not hiring probability. *(Labeled `Match Estimate` and `Heuristic estimate, not a hiring probability` in UI and explanations.)*
 
 ## 8. SQLite and Library
 - [ ] `NOT STARTED` — Initialize database schema.
@@ -144,6 +144,7 @@ Status values:
 | 2026-12-07 | Phase 2 live Jooble smoke & UI integration | Completed (Jooble live) | Verified `JOOBLE_API_KEY` live against `in.jooble.org/api`: `'Python Developer'` in `'Bengaluru'` returned `totalCount: 22952` and normalized jobs with `in.jooble.org` `Apply Now` links; empty query returned `0`; `AppTest` rendered `20` `Apply Now` buttons; `20/20` unit tests passed. Adzuna live test `BLOCKED — MISSING CREDENTIALS`. |
 | 2026-12-07 | Phase 3 details, filters, cache & demo mode | Completed | Implemented `render_job_details()`, data-driven `src/jobs/filters.py`, SQLite cache (`src/database/`, `src/jobs/cache_service.py`) with Jooble persistence disabled by provider terms policy, `data/demo_jobs.json` + `src/jobs/demo_service.py`, and `LIVE`/`CACHED`/`STALE`/`DEMO` UI badges. `30/30` unit & `AppTest` tests pass. |
 | 2026-12-07 | Phase 4 resume upload, parsing & skill extraction | Completed | Installed/pinned `pymupdf==2.2` and `python-docx==1.2.0`; implemented in-memory `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`) and wired `pages/resume_profile.py` + `pages/dashboard.py`. `38/38` unit & `AppTest` tests pass, including encrypted/scanned/corrupt/privacy checks. |
+| 2026-12-08 | Phase 5 recommendation engine | Completed | Implemented `src/matching/` (`scorer.py`, `explanations.py`), `pages/recommendations.py`, and `st.navigation` integration using deterministic `|M| / |J| * 100` skill-overlap scoring, alignment tie-breakers, and matched/missing skill explanations. `46/46` unit & `AppTest` tests pass. |
 
 ## 12. Release Gate
 

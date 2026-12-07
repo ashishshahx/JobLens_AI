@@ -183,6 +183,16 @@ def render() -> None:
             with st.expander("Preview Extracted Text (In-Memory Session Only)"):
                 st.text(profile.extracted_text[:4000])
 
+            if st.button(
+                "View Job Recommendations",
+                type="primary",
+                key="resume_to_recommendations_btn",
+                use_container_width=True,
+            ):
+                from src.ui import navigate_to
+
+                navigate_to("recommendations")
+
 
 if __name__ == "__main__":
     render()
