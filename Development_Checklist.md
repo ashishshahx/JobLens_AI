@@ -1,6 +1,6 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 7 Complete — READY WITH LIMITATIONS (50/50 Automated Tests Passing; Visual Browser & Optional Adzuna Live Test Pending)  
+**Status:** Full-Stack Integration Verified — READY WITH LIMITATIONS (54/54 Automated Tests Passing; Live Jooble Verified; Interactive Visual Browser Check Pending)  
 **Last reviewed:** 2026-12-08  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
@@ -131,7 +131,44 @@ Status values:
 - [x] `COMPLETED` — Prepare a short demo walkthrough. *(Documented in `docs/COLLEGE_DEMO_GUIDE.md`.)*
 - [x] `COMPLETED` — Document known limitations honestly. *(Documented in `docs/COLLEGE_DEMO_GUIDE.md`, `docs/PROJECT_AUDIT.md`, and `README.md`.)*
 
-## 11. Evidence Log
+## 11. Complete UI Replacement Status
+
+| Feature | Status | Notes |
+|---|---|---|
+| New Home UI | `COMPLETED` | Implemented `pages/home.py` welcome banner, `Search Jobs` / `Upload Your Resume` CTAs, `Key Features` 4-card grid, and `About JobLens AI` card (`AppTest` verified). |
+| Sidebar Navigation | `COMPLETED` | Replaced 5-page shell with 4-page `st.navigation` (`Home`, `Job Search`, `Resume Analysis`, `Recommendations`) styled in `assets/styles/theme.css` (`AppTest` verified). |
+| Job Search UI | `COMPLETED` | Implemented `pages/job_search.py` search bar, left filters panel (`Job Type`, `Experience`, `Location`, `Salary`, `Clear All`), `Sort by`, SaaS job cards, `View Details →`, `Apply`, and `Saved Jobs` toggle (`AppTest` verified). |
+| Job Search Functionality | `COMPLETED` | Preserved live Jooble search, query validation, filter logic, SQLite `SavedJobsRepository` (`Mark for Watch`, `Watching`, `Watched`), and exact `st.link_button` Apply URLs (`46/46` tests pass). |
+| Resume Analysis UI | `COMPLETED` | Implemented `pages/resume_analysis.py` centered uploader, 3 info cards, and parsed-profile sections (`Personal Information`, `Professional Summary`, `Technical Skills`, `Work Experience`, `Education`) (`AppTest` verified). |
+| Resume Parsing | `COMPLETED` | Preserved in-memory PyMuPDF/python-docx parsing, boundary-aware skill extraction, PII non-logging, and optional structured section extraction (`tests/unit/test_phase4_resume.py` passes). |
+| Recommendations UI | `COMPLETED` | Implemented `pages/recommendations.py` empty state (`Analyze My Resume`), `Your Profile Summary` + `Top Skills` chips, and `Recommended Jobs` cards with green `% Match` badges (`AppTest` verified). |
+| Recommendation Engine | `COMPLETED` | Preserved deterministic `\|M\| / \|J\| * 100` scoring, alignment tie-breakers, and matched/missing skill explanations (`tests/unit/test_phase5_matching.py` passes). |
+| Responsive Design | `NEEDS VERIFICATION` | CSS responsive breakpoints added in `assets/styles/theme.css`, but interactive visual browser verification at desktop and mobile widths was not run in headless sandbox (`chrome_devtools` MCP not connected). |
+| Regression Testing | `COMPLETED` | Updated and passed all `46/46` unit & `AppTest` checks plus live `streamlit run app.py` HTTP `200` probe (`/_stcore/health` and `/`). |
+
+## 12. Full-Stack Integration Status
+
+| Feature | Status | Verification |
+|---|---|---|
+| Frontend–Backend Integration | Completed | All 4 pages (`home.py`, `job_search.py`, `resume_analysis.py`, `recommendations.py`) wired to backend services (`54/54` tests pass). |
+| Resume Upload | Completed | `st.file_uploader` accepts `.pdf`/`.docx`, displays 10 MB note, validates on backend (`tests/unit/test_phase4_resume.py`). |
+| 10 MB Upload Limit | Completed | `.streamlit/config.toml` (`maxUploadSize = 10`), `.env.example`/`.env` (`MAX_RESUME_SIZE_MB=10`), `settings.py`, and `parser.py` verified (`test_ten_mb_upload_limit_config_and_validation`). |
+| PDF Parsing | Completed | In-memory `PyMuPDF` (`pymupdf==2.2`) parses selectable PDFs & rejects encrypted/scanned/corrupt PDFs (`tests/unit/test_phase4_resume.py` + `data/sample_resume_synthetic.pdf`). |
+| DOCX Parsing | Completed | In-memory `python-docx==1.2.0` extracts paragraphs/tables & rejects invalid/corrupt DOCX (`tests/unit/test_phase4_resume.py`). |
+| Skills Extraction | Completed | Dictionary + alias normalization with boundary checks prevents substring false positives (`tests/unit/test_phase4_resume.py`). |
+| Resume Analysis | Completed | Structured personal info, summary, skills, experience & education rendered cleanly without fabricated fields (`test_resume_analysis_ui_renders_parsed_sections_and_clear`). |
+| Job Search API | Completed | Live Jooble API verified (`20` live results for `Python Developer` in `Bengaluru`); pagination & deduplication (`search_next_page_btn`, `test_search_jobs_deduplicates_duplicate_listings`). |
+| Job Filters | Completed | Location, job type checkboxes, experience, annual salary threshold, and Clear All verified (`tests/unit/test_phase3.py`). |
+| Job Details | Completed | `render_job_details()` displays full description and honest missing-field fallbacks (`test_live_details_missing_fields_and_apply_button`). |
+| Apply Redirect | Completed | `validate_job_url()` validates `http`/`https` source URLs and `st.link_button` links to original destinations (`test_validate_job_url_preserves_http_https_and_rejects_unsafe`). |
+| Recommendation Engine | Completed | Multi-criteria ranking (skill overlap, target role title relevance, experience compatibility) verified (`test_profile_title_and_experience_criteria_integration`, live E2E top score `95.8%`). |
+| Match Score Calculation | Completed | Deterministic scoring & transparent explanations verified (`tests/unit/test_phase5_matching.py`). |
+| SQLite Integration | Completed | Non-destructive schema v3 (`saved_jobs`, `resume_profiles`, `resume_skills`, `search_history`, cache tables) with deduplication & restart persistence (`tests/unit/test_phase6_library.py`). |
+| Session State | Completed | Persisted profile fallback, `search_page`, `last_search_response`, and rerun safety verified across pages via `AppTest`. |
+| Error Handling | Completed | Empty queries, missing credentials, API timeouts/HTTP errors, invalid/corrupt/oversized resumes, and DB errors tested (`tests/unit/`). |
+| Regression Testing | Completed | `compileall` clean and `54/54` unit & `AppTest` checks pass; live `streamlit run app.py` HTTP `200` probe passes. |
+
+## 13. Evidence Log
 
 | Date | Feature / Test | Status | Evidence (test name, screenshot, command, or note) |
 |---|---|---|---|
@@ -147,7 +184,11 @@ Status values:
 | 2026-12-08 | Phase 5 recommendation engine | Completed | Implemented `src/matching/` (`scorer.py`, `explanations.py`), `pages/recommendations.py`, and `st.navigation` integration using deterministic `|M| / |J| * 100` skill-overlap scoring, alignment tie-breakers, and matched/missing skill explanations. `46/46` unit & `AppTest` tests pass. |
 | 2026-12-08 | Phase 6 SQLite persistence & library | Completed | Added `saved_jobs` & `schema_migrations` (`v2`) in `src/database/schema.sql`, `SavedJobsRepository` (`saved_jobs_repo.py`), Save/Remove across `Find Jobs` & `Recommendations`, `My Library` watchlist (`Mark for Watch`, `Watching`, `Watched`) + clear controls, and `Dashboard` real count. `50/50` unit & `AppTest` tests pass. |
 | 2026-12-08 | Phase 7 quality, security & demo readiness | Completed (with limitations) | Audited security/SQL/HTML/logs, verified all 5 `requirements.txt` pins & licenses, ran clean-venv install (`/_stcore/health` `200 ok`), verified live Jooble E2E + `data/sample_resume_synthetic.pdf` (`12` skills), created `docs/COLLEGE_DEMO_GUIDE.md`, and passed `50/50` regression tests. Visual browser check & Adzuna live API remain unverified. |
+| 2026-12-08 | Complete UI replacement & 4-page lavender SaaS redesign | Completed (headless verified) | Replaced 5 legacy pages (`dashboard`, `find_jobs`, `library`, `resume_profile`, `settings`) with 4 pages (`pages/home.py`, `pages/job_search.py`, `pages/resume_analysis.py`, `pages/recommendations.py`), `#6C3CF0`/`#F8F9FD` design system, inline `Saved Jobs` toggle, and in-memory structured resume section extraction. `py_compile`, `46/46` unit & `AppTest` tests, and live `streamlit run app.py` (`/_stcore/health` `200 ok`, `/` `200`) passed; visual browser check unverified (`chrome_devtools` MCP unavailable). |
+| 2026-12-08 | Home page UI refinements (hero SVG, equal action & feature cards) | Completed (headless verified) | Eliminated indented CommonMark closing-tag leak (`</div> </div>`) via compact single-line SVG/HTML rendering in `src/ui/icons.py`, `src/ui/components.py`, and `src/ui/navigation.py`; unified Home action card containers (`home_action_row`, `home_action_left`, `home_action_right`) via CSS Grid + bottom-pinned CTA buttons; converted `Key Features` to a responsive 4-column CSS Grid (`.jl-features-grid`) with `AI Recommendations` clean heading wrapping. `compileall`, `47/47` unit & `AppTest` checks, and live `streamlit run app.py` (`/_stcore/health` `200 ok`, `/` `200`) passed. Visual browser screenshot verification blocked in headless sandbox (`chrome_devtools` MCP unavailable). |
+| 2026-12-08 | Final UI polish & cross-page desktop consistency audit | Completed (headless verified) | Unified colors (`#F1EBFF`, `#16A34A`, `#DC2626`), Inter typography scale (`32px`/`30px`/`22px`/`18px`/`17px`/`14px`/`13px`/`12px`), spacing tokens (`4px`–`36px`), `252px` expanded desktop sidebar (`data-collapsed="false"`), uniform `[class*="st-key-jl_card"]` card geometry across all 4 pages, `[data-testid="stForm"]` search bar card, uniform `40px` primary/secondary buttons and inputs, `.jl-features-grid-3` on Resume Analysis, and centered empty states. `compileall`, `47/47` unit & `AppTest` checks, and live `streamlit run app.py` (`/_stcore/health` `200 ok`, `/` `200`) passed; visual screenshot review pending local desktop browser check. |
+| 2026-12-08 | Full frontend-backend integration, 10 MB upload limit & SQLite v3 persistence | Completed (headless + Jooble live) | Enforced 10 MB upload limit across `.streamlit/config.toml` (`maxUploadSize = 10`), `.env`/`.env.example`, `settings.py`, `parser.py`, and `pages/resume_analysis.py` UI text; added additive SQLite v3 tables (`resume_profiles`, `resume_skills`, `search_history`) via `ResumeProfileRepository` & `SearchHistoryRepository` with restart recovery and deduplication; added job deduplication & pagination in `search_jobs()`/`pages/job_search.py`; connected multi-criteria matching (skills + title relevance + experience compatibility) in `scorer.py`/`recommendations.py`. Verified `54/54` unit/`AppTest` tests, non-destructive `data/job_lens.db` upgrade, live Jooble + `sample_resume_synthetic.pdf` E2E (`20` jobs, top score `95.8%`), and `streamlit run app.py` HTTP `200`. |
 
-## 12. Release Gate
+## 14. Release Gate
 
 Do not mark the project “Demo Ready” until all P0 items are implemented and tested, the clean setup works, and live/cached/demo data are clearly distinguished.

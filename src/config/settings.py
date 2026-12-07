@@ -24,7 +24,7 @@ def load_configuration() -> dict[str, str]:
         "database_path": os.getenv("DATABASE_PATH", "data/job_lens.db"),
         "cache_ttl_minutes": os.getenv("CACHE_TTL_MINUTES", "60"),
         "request_timeout_seconds": os.getenv("REQUEST_TIMEOUT_SECONDS", "15"),
-        "max_resume_size_mb": os.getenv("MAX_RESUME_SIZE_MB", "5"),
+        "max_resume_size_mb": os.getenv("MAX_RESUME_SIZE_MB", "10"),
         "jooble_api_base_url": os.getenv(
             "JOOBLE_API_BASE_URL", "https://in.jooble.org/api"
         ),

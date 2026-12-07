@@ -1,122 +1,153 @@
-"""Reusable SaaS UI components for JobLens AI."""
+"""Reusable lavender SaaS UI components for JobLens AI."""
 
 from __future__ import annotations
 
 from html import escape
-from typing import Iterable
 
 import streamlit as st
 
-from src.ui.icons import lucide_svg
+from src.jobs.filters import extract_experience_label
+from src.ui.icons import about_target_svg, hero_laptop_svg, lucide_svg
 
-BADGE_VARIANTS = {"neutral", "info", "success", "warning", "error", "upcoming"}
-BANNER_VARIANTS = {"info", "warning", "error", "success"}
-
-
-def badge_html(label: str, variant: str = "neutral") -> str:
-    """Build sanitized HTML for a status or metadata badge."""
-    safe_variant = variant if variant in BADGE_VARIANTS else "neutral"
-    return f'<span class="jl-badge jl-badge-{safe_variant}">{escape(label)}</span>'
+CHIP_VARIANTS = {"purple", "green", "amber", "neutral"}
+BANNER_VARIANTS = {"info", "success", "warning", "error"}
 
 
-def render_badge(label: str, variant: str = "neutral") -> None:
-    """Render a standalone status badge."""
-    st.markdown(badge_html(label, variant=variant), unsafe_allow_html=True)
+def _compact_html(markup: str) -> str:
+    """Collapse multi-line HTML indentation so CommonMark stays in HTML block mode."""
+    return " ".join(line.strip() for line in markup.splitlines() if line.strip())
 
 
-def render_page_header(
-    title: str,
-    subtitle: str,
-    badge_text: str | None = None,
-    badge_variant: str = "info",
-) -> None:
-    """Render the consistent top page header with optional status badge."""
-    badge_markup = (
-        badge_html(badge_text, variant=badge_variant) if badge_text else ""
-    )
+def chip_html(label: str, variant: str = "neutral") -> str:
+    """Build sanitized HTML for a pill chip or match badge."""
+    safe_variant = variant if variant in CHIP_VARIANTS else "neutral"
+    return f'<span class="jl-chip jl-chip-{safe_variant}">{escape(label)}</span>'
+
+
+def render_page_title(title: str, subtitle: str) -> None:
+    """Render a clean SaaS page heading and subtitle."""
     st.markdown(
-        f"""
-        <div class="jl-page-header">
-            <div class="jl-page-header-top">
-                <h1 class="jl-page-title">{escape(title)}</h1>
-                {badge_markup}
+        _compact_html(
+            f"""
+            <div class="jl-page-title-block">
+                <h1 class="jl-page-h1">{escape(title)}</h1>
+                <p class="jl-page-sub">{escape(subtitle)}</p>
             </div>
-            <p class="jl-page-subtitle">{escape(subtitle)}</p>
-        </div>
-        """,
+            """
+        ),
         unsafe_allow_html=True,
     )
 
 
-def render_section_header(title: str, subtitle: str | None = None) -> None:
-    """Render a section heading with optional explanatory caption."""
-    subtitle_html = (
-        f'<p class="jl-section-subtitle">{escape(subtitle)}</p>'
-        if subtitle
-        else ""
-    )
+def render_welcome_hero() -> None:
+    """Render the Home welcome banner with lavender gradient and illustration."""
     st.markdown(
-        f"""
-        <div class="jl-section-header">
-            <h2 class="jl-section-title">{escape(title)}</h2>
-            {subtitle_html}
-        </div>
-        """,
+        _compact_html(
+            f"""
+            <div class="jl-welcome-hero">
+                <div class="jl-welcome-copy">
+                    <h1 class="jl-welcome-title">
+                        Welcome to <span class="jl-welcome-accent">JobLens AI</span> 👋
+                    </h1>
+                    <p class="jl-welcome-desc">
+                        Find the right jobs, analyze your resume, and get AI-powered job
+                        recommendations — all in one place.
+                    </p>
+                </div>
+                <div class="jl-welcome-art">{hero_laptop_svg()}</div>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
 
-def render_card(
+def render_action_card_header(
     title: str,
     description: str,
-    icon: str = "briefcase",
-    badge_text: str | None = None,
-    badge_variant: str = "neutral",
-    meta: str | None = None,
+    icon: str,
 ) -> None:
-    """Render a structured surface card with optional Lucide icon, badge, and footer."""
-    badge_markup = (
-        badge_html(badge_text, variant=badge_variant) if badge_text else ""
-    )
-    meta_markup = (
-        f'<div class="jl-card-meta">{escape(meta)}</div>' if meta else ""
-    )
+    """Render the top surface of a primary Home action card."""
     st.markdown(
-        f"""
-        <div class="jl-card">
-            <div class="jl-card-header">
-                <div class="jl-card-title-wrap">
-                    <span class="jl-card-icon">{lucide_svg(icon, size=18)}</span>
-                    <h3 class="jl-card-title">{escape(title)}</h3>
+        _compact_html(
+            f"""
+            <div class="jl-action-card">
+                <span class="jl-icon-box">{lucide_svg(icon, size=22)}</span>
+                <div class="jl-action-copy">
+                    <h3 class="jl-card-heading">{escape(title)}</h3>
+                    <p class="jl-card-text">{escape(description)}</p>
                 </div>
-                {badge_markup}
             </div>
-            <p class="jl-card-body">{escape(description)}</p>
-            {meta_markup}
-        </div>
-        """,
+            """
+        ),
         unsafe_allow_html=True,
     )
 
 
-def render_stat_card(
-    label: str,
-    value: str,
-    hint: str,
-    icon: str = "info",
-) -> None:
-    """Render a compact metric card strictly from verified/local values."""
-    st.markdown(
+def feature_card_html(
+    title: str,
+    description: str,
+    icon: str,
+) -> str:
+    """Return sanitized compact HTML for a single feature card."""
+    return _compact_html(
         f"""
-        <div class="jl-stat-card">
-            <div class="jl-stat-label">
-                <span>{escape(label)}</span>
-                <span>{lucide_svg(icon, size=15)}</span>
-            </div>
-            <div class="jl-stat-value">{escape(value)}</div>
-            <div class="jl-stat-hint">{escape(hint)}</div>
+        <div class="jl-feature-card">
+            <span class="jl-icon-box jl-icon-box-sm">{lucide_svg(icon, size=18)}</span>
+            <h4 class="jl-feature-title">{escape(title)}</h4>
+            <p class="jl-feature-desc">{escape(description)}</p>
         </div>
-        """,
+        """
+    )
+
+
+def render_feature_card(
+    title: str,
+    description: str,
+    icon: str,
+) -> None:
+    """Render an informational Key Features card."""
+    st.markdown(feature_card_html(title=title, description=description, icon=icon), unsafe_allow_html=True)
+
+
+def render_feature_cards_grid(
+    cards: list[tuple[str, str, str]],
+    columns: int = 4,
+) -> None:
+    """Render equal-height feature cards inside a desktop CSS Grid."""
+    grid_cls = "jl-features-grid-3" if columns == 3 else "jl-features-grid"
+    cards_html = "".join(
+        feature_card_html(title=title, description=description, icon=icon)
+        for title, description, icon in cards
+    )
+    st.markdown(
+        f'<div class="{grid_cls}">{cards_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_about_card() -> None:
+    """Render the About JobLens AI informational card."""
+    st.markdown(
+        _compact_html(
+            f"""
+            <div class="jl-about-card">
+                <div class="jl-about-left">
+                    <span class="jl-icon-box jl-icon-box-sm">{lucide_svg("info", size=18)}</span>
+                    <div>
+                        <h3 class="jl-about-title">About JobLens AI</h3>
+                        <p class="jl-about-desc">
+                            JobLens AI is an AI-powered job search and recommendation platform
+                            that helps you find the right opportunities, analyze your resume,
+                            and discover relevant jobs based on your skills and experience.
+                            Manage your job search and save interesting opportunities — all in one place.
+                        </p>
+                    </div>
+                </div>
+                <div class="jl-about-art">{about_target_svg()}</div>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -125,31 +156,18 @@ def render_empty_state(
     title: str,
     description: str,
     icon: str = "inbox",
-    badge_text: str | None = "Empty State",
-    badge_variant: str = "neutral",
-    suggestions: Iterable[str] | None = None,
 ) -> None:
-    """Render an honest, centered empty-state container with next-step guidance."""
-    badge_markup = (
-        badge_html(badge_text, variant=badge_variant) if badge_text else ""
-    )
-    items_html = ""
-    if suggestions:
-        escaped_items = "".join(
-            f"<li>{escape(item)}</li>" for item in suggestions
-        )
-        items_html = f'<ul class="jl-state-list">{escaped_items}</ul>'
-
+    """Render a clean centered empty state."""
     st.markdown(
-        f"""
-        <div class="jl-state-box">
-            <div class="jl-state-icon">{lucide_svg(icon, size=22)}</div>
-            <div>{badge_markup}</div>
-            <h3 class="jl-state-title">{escape(title)}</h3>
-            <p class="jl-state-desc">{escape(description)}</p>
-            {items_html}
-        </div>
-        """,
+        _compact_html(
+            f"""
+            <div class="jl-empty-box">
+                <span class="jl-icon-box" style="margin: 0 auto;">{lucide_svg(icon, size=24)}</span>
+                <h3 class="jl-empty-title">{escape(title)}</h3>
+                <p class="jl-empty-desc">{escape(description)}</p>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -160,35 +178,24 @@ def render_info_banner(
     variant: str = "info",
     icon: str | None = None,
 ) -> None:
-    """Render a semantic callout banner (info, warning, error, success)."""
+    """Render a semantic callout banner (info, success, warning, error)."""
     safe_variant = variant if variant in BANNER_VARIANTS else "info"
     default_icons = {
         "info": "info",
+        "success": "check-circle",
         "warning": "clock",
         "error": "alert-circle",
-        "success": "check-circle",
     }
     icon_name = icon or default_icons[safe_variant]
     st.markdown(
-        f"""
-        <div class="jl-banner jl-banner-{safe_variant}">
-            <span style="flex-shrink:0; margin-top:2px;">{lucide_svg(icon_name, size=18)}</span>
-            <div><strong>{escape(title)}:</strong> {escape(message)}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def render_loading_state(message: str = "Checking application state...") -> None:
-    """Render a consistent loading status container."""
-    st.markdown(
-        f"""
-        <div class="jl-loading-box">
-            <span style="color: var(--jl-primary);">{lucide_svg("clock", size=18)}</span>
-            <span>{escape(message)}</span>
-        </div>
-        """,
+        _compact_html(
+            f"""
+            <div class="jl-banner jl-banner-{safe_variant}">
+                <span style="flex-shrink:0; margin-top:2px;">{lucide_svg(icon_name, size=18)}</span>
+                <div><strong>{escape(title)}:</strong> {escape(message)}</div>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -198,7 +205,7 @@ def render_error_state(
     message: str,
     guidance: str | None = None,
 ) -> None:
-    """Render a consistent error message container without exposing internals."""
+    """Render a consistent user-friendly error banner."""
     detail = f"{message} {guidance}".strip() if guidance else message
     render_info_banner(
         title=title,
@@ -208,128 +215,167 @@ def render_error_state(
     )
 
 
-def _freshness_badge(data_status: str, source: str) -> str:
-    """Return a consistent status badge for LIVE, CACHED, STALE, or DEMO."""
-    normalized = (data_status or "live").strip().lower()
-    variant_map = {
-        "live": "success",
-        "cached": "info",
-        "stale": "warning",
-        "demo": "upcoming",
-    }
-    label = f"{normalized.upper()} · {source}"
-    return badge_html(label, variant=variant_map.get(normalized, "neutral"))
-
-
 def format_salary_range(
     salary_min: float | None,
     salary_max: float | None,
 ) -> str:
     """Format optional numeric salary bounds without fabricating missing values."""
     if salary_min is not None and salary_max is not None:
-        return f"{salary_min:,.0f} - {salary_max:,.0f}"
+        return f"₹{salary_min:,.0f} – ₹{salary_max:,.0f}"
     if salary_min is not None:
-        return f"From {salary_min:,.0f}"
+        return f"From ₹{salary_min:,.0f}"
     if salary_max is not None:
-        return f"Up to {salary_max:,.0f}"
+        return f"Up to ₹{salary_max:,.0f}"
     return "Not provided"
 
 
-def render_job_card(
+def company_initials(company: str) -> str:
+    """Return 2-character initials for a company avatar fallback."""
+    words = [w for w in (company or "").strip().split() if w and w[0].isalnum()]
+    if not words:
+        return "JL"
+    if len(words) == 1:
+        return words[0][:2].upper()
+    return f"{words[0][0]}{words[1][0]}".upper()
+
+
+def render_saas_job_card(
     job: object,
     index: int,
     *,
+    match_score: float | None = None,
+    insufficient_match: bool = False,
+    explanation: str | None = None,
+    matched_skills: list[str] | None = None,
+    missing_skills: list[str] | None = None,
     is_saved: bool = False,
     on_toggle_save: object = None,
+    key_prefix: str = "job",
 ) -> bool:
-    """Render a normalized job listing card and return True if View Details is clicked."""
+    """Render a modern SaaS job card matching the reference layout."""
     title = getattr(job, "title", "") or "Untitled Role"
     company = getattr(job, "company", "") or "Not provided"
     location = getattr(job, "location", "") or "Not provided"
-    description = (
-        getattr(job, "description", "")
-        or "No description preview supplied by provider."
-    )
-    if len(description) > 260:
-        description = f"{description[:257].rstrip()}..."
     job_type = getattr(job, "job_type", "")
-    posted_date = getattr(job, "posted_date", "")
+    posted_raw = getattr(job, "posted_date", "")
+    posted_label = posted_raw[:10] if posted_raw else ""
+    salary_min = getattr(job, "salary_min", None)
+    salary_max = getattr(job, "salary_max", None)
+    salary_text = (
+        format_salary_range(salary_min, salary_max)
+        if (salary_min is not None or salary_max is not None)
+        else ""
+    )
+    experience_label = extract_experience_label(job) if hasattr(job, "title") else ""
     source = getattr(job, "source", "Unknown")
-    data_status = getattr(job, "data_status", "live").lower()
+    data_status = getattr(job, "data_status", "live").upper()
     job_url = getattr(job, "job_url", "")
     job_id = getattr(job, "job_id", index)
 
-    badges = [_freshness_badge(data_status, source)]
-    if job_type:
-        badges.append(badge_html(job_type, variant="info"))
-    if is_saved:
-        badges.append(badge_html("Saved", variant="success"))
+    initials = company_initials(company if company != "Not provided" else title)
 
-    meta_parts = [f"Company: {company}", f"Location: {location}"]
-    if posted_date:
-        meta_parts.append(f"Posted: {posted_date[:10]}")
+    meta_items: list[str] = []
+    if job_type:
+        meta_items.append(
+            f'<span class="jl-job-meta-item">{lucide_svg("briefcase", 14)} {escape(job_type)}</span>'
+        )
+    if experience_label:
+        meta_items.append(
+            f'<span class="jl-job-meta-item">{lucide_svg("clock", 14)} {escape(experience_label)}</span>'
+        )
+    if salary_text:
+        meta_items.append(
+            f'<span class="jl-job-meta-item">{escape(salary_text)}</span>'
+        )
+    meta_items.append(chip_html(f"{data_status} · {source}", variant="neutral"))
 
     view_clicked = False
-    with st.container(border=True):
-        top_left, top_right = st.columns([3, 1.4])
-        with top_left:
-            st.markdown(f"**{escape(title)}**")
-            st.caption(" · ".join(meta_parts))
-        with top_right:
+    with st.container(border=False, key=f"jl_card_{key_prefix}_{index}_{job_id}"):
+        c_logo, c_main, c_actions = st.columns([0.65, 3.4, 1.55], gap="medium")
+
+        with c_logo:
             st.markdown(
-                f"<div style='text-align:right;'>{' '.join(badges)}</div>",
+                f'<div class="jl-company-avatar">{escape(initials)}</div>',
                 unsafe_allow_html=True,
             )
 
-        st.write(description)
+        with c_main:
+            st.markdown(
+                _compact_html(
+                    f"""
+                    <h4 class="jl-job-title">{escape(title)}</h4>
+                    <p class="jl-job-company">{escape(company)} · {escape(location)}</p>
+                    <div class="jl-job-meta">{"".join(meta_items)}</div>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
 
-        if on_toggle_save is not None:
-            c_attr, c_save, c_details, c_apply = st.columns([1.6, 0.9, 1.0, 1.1])
-        else:
-            c_attr, c_details, c_apply = st.columns([2, 1.1, 1.2])
-            c_save = None
+            if explanation:
+                st.markdown(
+                    f'<p class="jl-job-match-explain">{escape(explanation)}</p>',
+                    unsafe_allow_html=True,
+                )
+            if matched_skills:
+                pills = " ".join(chip_html(s, variant="purple") for s in matched_skills)
+                st.markdown(
+                    f'<div class="jl-job-skills-row">Matched: {pills}</div>',
+                    unsafe_allow_html=True,
+                )
+            if missing_skills:
+                m_pills = " ".join(chip_html(s, variant="amber") for s in missing_skills)
+                st.markdown(
+                    f'<div class="jl-job-skills-row">Missing: {m_pills}</div>',
+                    unsafe_allow_html=True,
+                )
 
-        with c_attr:
-            if source == "Adzuna":
-                st.caption("Jobs by Adzuna")
-            elif data_status == "demo":
-                st.caption("DEMO DATA — Illustrative sample only")
-        if c_save is not None and callable(on_toggle_save):
-            with c_save:
-                if st.button(
-                    "Remove" if is_saved else "Save",
-                    key=f"save_toggle_{index}_{job_id}",
-                    use_container_width=True,
-                ):
-                    on_toggle_save(job, is_saved)
-        with c_details:
+        with c_actions:
+            right_badges: list[str] = []
+            if insufficient_match:
+                right_badges.append(chip_html("Insufficient Data", variant="neutral"))
+            elif match_score is not None:
+                variant = "green" if match_score >= 60 else "purple"
+                right_badges.append(chip_html(f"{match_score:.0f}% Match", variant=variant))
+            elif posted_label:
+                right_badges.append(chip_html(posted_label, variant="neutral"))
+
+            if right_badges:
+                st.markdown(
+                    f"<div style='text-align:right; margin-bottom:0.45rem;'>{''.join(right_badges)}</div>",
+                    unsafe_allow_html=True,
+                )
+
             view_clicked = st.button(
-                "View Details",
-                key=f"view_details_{index}_{job_id}",
+                "View Details →",
+                type="primary",
+                key=f"{key_prefix}_details_{index}_{job_id}",
                 use_container_width=True,
             )
-        with c_apply:
-            if data_status == "demo":
-                st.button(
-                    "Apply Disabled (Demo)",
-                    disabled=True,
-                    key=f"apply_demo_{index}_{job_id}",
-                    use_container_width=True,
-                )
-            elif job_url:
-                st.link_button(
-                    "Apply Now",
-                    url=job_url,
-                    type="primary",
-                    use_container_width=True,
-                )
-            else:
-                st.button(
-                    "Apply Link Unavailable",
-                    disabled=True,
-                    key=f"apply_unavailable_{index}_{job_id}",
-                    use_container_width=True,
-                )
+
+            btn_col1, btn_col2 = st.columns(2)
+            with btn_col1:
+                if job_url:
+                    st.link_button(
+                        "Apply",
+                        url=job_url,
+                        use_container_width=True,
+                    )
+                else:
+                    st.button(
+                        "No URL",
+                        disabled=True,
+                        key=f"{key_prefix}_nourl_{index}_{job_id}",
+                        use_container_width=True,
+                    )
+            with btn_col2:
+                if callable(on_toggle_save):
+                    if st.button(
+                        "Saved ✓" if is_saved else "Save",
+                        key=f"{key_prefix}_save_{index}_{job_id}",
+                        use_container_width=True,
+                    ):
+                        on_toggle_save(job, is_saved)
+
     return view_clicked
 
 
@@ -339,7 +385,7 @@ def render_job_details(
     is_saved: bool = False,
     on_toggle_save: object = None,
 ) -> None:
-    """Render the full Job Details view for a selected NormalizedJob."""
+    """Render full job details and original Apply Now link."""
     title = getattr(job, "title", "") or "Untitled Role"
     company = getattr(job, "company", "") or "Not provided"
     location = getattr(job, "location", "") or "Not provided"
@@ -351,46 +397,43 @@ def render_job_details(
     )
     posted_date = getattr(job, "posted_date", "") or "Not provided"
     source = getattr(job, "source", "Unknown")
-    data_status = getattr(job, "data_status", "live").lower()
+    data_status = getattr(job, "data_status", "live").upper()
     fetched_at = getattr(job, "fetched_at", "") or "Not provided"
     job_url = getattr(job, "job_url", "")
+    experience = extract_experience_label(job) if hasattr(job, "title") else ""
 
-    if data_status == "demo":
-        render_info_banner(
-            title="DEMO MODE",
-            message=(
-                "This is an illustrative sample listing with fictional company data. "
-                "It is not a live open vacancy and Apply Now is disabled."
-            ),
-            variant="warning",
-        )
-
-    with st.container(border=True):
-        top_left, top_right = st.columns([3, 1.3])
+    with st.container(border=False, key=f"jl_card_details_{getattr(job, 'job_id', 'item')}"):
+        top_left, top_right = st.columns([3, 1.3], vertical_alignment="center")
         with top_left:
-            st.subheader(title)
-            st.caption(f"{company} · {location}")
+            st.markdown(
+                _compact_html(
+                    f"""
+                    <h2 class="jl-section-title jl-section-title-tight">{escape(title)}</h2>
+                    <p class="jl-job-company">{escape(company)} · {escape(location)}</p>
+                    """
+                ),
+                unsafe_allow_html=True,
+            )
         with top_right:
             st.markdown(
-                f"<div style='text-align:right;'>{_freshness_badge(data_status, source)}</div>",
+                f"<div style='text-align:right;'>{chip_html(f'{data_status} · {source}', variant='purple')}</div>",
                 unsafe_allow_html=True,
             )
 
         st.divider()
-
         m1, m2, m3, m4 = st.columns(4)
         with m1:
             st.markdown("**Job Type**")
             st.write(job_type)
         with m2:
+            st.markdown("**Experience**")
+            st.write(experience or "Not specified")
+        with m3:
             st.markdown("**Salary**")
             st.write(salary_text)
-        with m3:
-            st.markdown("**Posted Date**")
-            st.write(posted_date)
         with m4:
-            st.markdown("**Fetched At**")
-            st.write(fetched_at)
+            st.markdown("**Posted Date**")
+            st.write(posted_date[:10] if posted_date != "Not provided" else "Not provided")
 
         st.divider()
         st.markdown("**Job Description**")
@@ -398,27 +441,29 @@ def render_job_details(
 
         st.divider()
         st.markdown("**Source & Application Link**")
-        st.write(f"- Source / Provider: `{source}` (`{data_status.upper()}`)")
-        if callable(on_toggle_save):
-            if st.button(
-                "Remove from Library" if is_saved else "Save to Library",
-                key=f"details_save_toggle_{getattr(job, 'job_id', 'job')}",
-            ):
-                on_toggle_save(job, is_saved)
-        if data_status == "demo":
-            st.write("- Original Application URL: `Disabled in Demo Mode`")
-            st.button(
-                "Apply Now (Disabled in Demo Mode)",
-                disabled=True,
-                key=f"details_apply_demo_{getattr(job, 'job_id', 'demo')}",
-            )
-        elif job_url:
-            st.write(f"- Original Application URL: {job_url}")
-            st.link_button("Apply Now", url=job_url, type="primary")
-        else:
-            st.write("- Original Application URL: `Unavailable`")
-            st.button(
-                "Apply Link Unavailable",
-                disabled=True,
-                key=f"details_apply_missing_{getattr(job, 'job_id', 'missing')}",
-            )
+        st.caption(f"Source: {source} ({data_status}) · Fetched: {fetched_at}")
+
+        a1, a2, _ = st.columns([1.2, 1.2, 2])
+        with a1:
+            if job_url:
+                st.link_button(
+                    "Apply Now",
+                    url=job_url,
+                    type="primary",
+                    use_container_width=True,
+                )
+            else:
+                st.button(
+                    "Apply Link Unavailable",
+                    disabled=True,
+                    key=f"details_apply_missing_{getattr(job, 'job_id', 'missing')}",
+                    use_container_width=True,
+                )
+        with a2:
+            if callable(on_toggle_save):
+                if st.button(
+                    "Remove from Saved" if is_saved else "Save Job",
+                    key=f"details_save_{getattr(job, 'job_id', 'job')}",
+                    use_container_width=True,
+                ):
+                    on_toggle_save(job, is_saved)

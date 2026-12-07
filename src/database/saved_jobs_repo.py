@@ -65,9 +65,8 @@ class SavedJobsRepository:
             )
 
         now_iso = utc_now_iso()
-        is_demo = (job.data_status or "").strip().lower() == "demo"
-        safe_url = "" if is_demo else validate_job_url(job.job_url)
-        status_tag = "demo" if is_demo else (job.data_status or "live").lower()
+        safe_url = validate_job_url(job.job_url)
+        status_tag = (job.data_status or "live").lower()
 
         try:
             initialize_database(self._db_path)

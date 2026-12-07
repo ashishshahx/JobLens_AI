@@ -31,6 +31,10 @@ def build_match_explanation(result: RecommendationResult) -> str:
         parts.append(f"Missing from resume: {', '.join(result.missing_skills)}.")
 
     signals: list[str] = []
+    if result.title_match_ratio is not None and result.title_match_ratio > 0:
+        signals.append(f"title alignment {result.title_match_ratio * 100:.0f}%")
+    if result.experience_compatibility:
+        signals.append(f"experience {result.experience_compatibility}")
     if result.location_match and result.job.location:
         signals.append(f"location matches '{result.job.location}'")
     if result.job_type_match and result.job.job_type:

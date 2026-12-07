@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import zipfile
 from pathlib import Path
 
@@ -19,6 +20,109 @@ logger = logging.getLogger(__name__)
 SUPPORTED_EXTENSIONS = {".pdf", ".docx"}
 _PDF_SIGNATURE = b"%PDF"
 _ZIP_SIGNATURES = (b"PK\x03\x04", b"PK\x05\x06")
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_YEARS_EXP_RE = re.compile(r"\b(\d{1,2}\+?\s*(?:years?|yrs?)\s*(?:of\s+)?experience)\b", re.IGNORECASE)
+
+_SECTION_HEADERS: dict[str, tuple[str, ...]] = {
+    "summary": (
+        "summary",
+        "professional summary",
+        "career summary",
+        "profile",
+        "objective",
+        "career objective",
+        "about me",
+    ),
+    "experience": (
+        "experience",
+        "work experience",
+        "professional experience",
+        "employment",
+        "employment history",
+        "internship",
+        "internships",
+        "projects",
+    ),
+    "education": (
+        "education",
+        "academic",
+        "academic background",
+        "educational qualifications",
+        "qualifications",
+        "degree",
+    ),
+    "skills": ("skills", "technical skills", "core competencies", "technologies"),
+}
+
+
+def _extract_structured_sections(text: str) -> dict[str, object]:
+    """Extract only explicitly present resume sections without fabricating fields."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    email_match = _EMAIL_RE.search(text)
+    candidate_email = email_match.group(0) if email_match else ""
+
+    candidate_name = ""
+    if lines:
+        first_line = lines[0]
+        if (
+            len(first_line.split()) <= 5
+            and "@" not in first_line
+            and not any(ch.isdigit() for ch in first_line)
+            and ":" not in first_line
+        ):
+            candidate_name = first_line
+
+    target_role = ""
+    for line in lines[:10]:
+        lower = line.lower()
+        if lower.startswith(("target role:", "role:", "title:", "position:", "designation:")):
+            target_role = line.split(":", 1)[1].strip()
+            break
+
+    exp_match = _YEARS_EXP_RE.search(text)
+    if exp_match:
+        experience_summary = exp_match.group(1)
+    elif re.search(r"\bfresher\b|\bentry[- ]level\b", text, re.IGNORECASE):
+        experience_summary = "Fresher / Entry-level"
+    else:
+        experience_summary = ""
+
+    sections: dict[str, list[str]] = {"summary": [], "experience": [], "education": []}
+    current_section: str | None = None
+
+    for line in lines:
+        if ":" in line:
+            prefix, remainder = line.split(":", 1)
+            prefix_norm = prefix.strip().lower()
+            remainder_clean = remainder.strip()
+        else:
+            prefix_norm = line.rstrip(":").strip().lower()
+            remainder_clean = ""
+
+        matched_heading = None
+        for sec_name, aliases in _SECTION_HEADERS.items():
+            if prefix_norm in aliases:
+                matched_heading = sec_name
+                break
+        if matched_heading is not None:
+            current_section = matched_heading if matched_heading in sections else None
+            if current_section is not None and remainder_clean and len(sections[current_section]) < 8:
+                sections[current_section].append(remainder_clean)
+            continue
+        if current_section is not None and len(sections[current_section]) < 8:
+            cleaned_line = line.lstrip("•-* ").strip()
+            if cleaned_line:
+                sections[current_section].append(cleaned_line)
+
+    return {
+        "candidate_name": candidate_name,
+        "candidate_email": candidate_email,
+        "target_role": target_role,
+        "experience_summary": experience_summary,
+        "professional_summary": " ".join(sections["summary"]),
+        "work_experience": sections["experience"],
+        "education": sections["education"],
+    }
 
 
 def _clean_extracted_text(text: str) -> str:
@@ -30,7 +134,7 @@ def _clean_extracted_text(text: str) -> str:
 def validate_resume_file(
     filename: str,
     raw_bytes: bytes,
-    max_size_mb: float = 5.0,
+    max_size_mb: float = 10.0,
 ) -> tuple[bool, str | None, str, str | None]:
     """Validate uploaded filename, extension, size, and binary signature.
 
@@ -125,6 +229,7 @@ def _parse_pdf_bytes(
                 )
 
             skills = extract_skills(combined)
+            structured = _extract_structured_sections(combined)
             return ResumeProfile(
                 filename=safe_name,
                 file_type="pdf",
@@ -134,6 +239,13 @@ def _parse_pdf_bytes(
                 parse_status="success",
                 page_count=doc.page_count,
                 char_count=len(combined),
+                candidate_name=str(structured["candidate_name"]),
+                candidate_email=str(structured["candidate_email"]),
+                target_role=str(structured["target_role"]),
+                experience_summary=str(structured["experience_summary"]),
+                professional_summary=str(structured["professional_summary"]),
+                work_experience=list(structured["work_experience"]),
+                education=list(structured["education"]),
             )
     except Exception:
         return ResumeProfile(
@@ -180,6 +292,7 @@ def _parse_docx_bytes(
             )
 
         skills = extract_skills(combined)
+        structured = _extract_structured_sections(combined)
         return ResumeProfile(
             filename=safe_name,
             file_type="docx",
@@ -188,6 +301,13 @@ def _parse_docx_bytes(
             skills=skills,
             parse_status="success",
             char_count=len(combined),
+            candidate_name=str(structured["candidate_name"]),
+            candidate_email=str(structured["candidate_email"]),
+            target_role=str(structured["target_role"]),
+            experience_summary=str(structured["experience_summary"]),
+            professional_summary=str(structured["professional_summary"]),
+            work_experience=list(structured["work_experience"]),
+            education=list(structured["education"]),
         )
     except (PackageNotFoundError, zipfile.BadZipFile, KeyError, ValueError, OSError):
         return ResumeProfile(
@@ -204,7 +324,7 @@ def _parse_docx_bytes(
 def parse_resume(
     filename: str,
     raw_bytes: bytes,
-    max_size_mb: float = 5.0,
+    max_size_mb: float = 10.0,
 ) -> ResumeProfile:
     """Validate and parse an uploaded PDF or DOCX resume in memory.
 

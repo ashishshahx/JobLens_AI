@@ -1,8 +1,7 @@
 """JobLens AI — Main Streamlit Application Entry Point.
 
-Configures the multipage navigation shell and delegates rendering to modular
-page modules under ``pages/`` while preserving Phase 0 configuration and health
-helpers.
+Configures the 4-page SaaS navigation shell (Home, Job Search, Resume Analysis,
+Recommendations) while preserving Phase 0 configuration and health helpers.
 """
 
 from __future__ import annotations
@@ -29,35 +28,25 @@ def main() -> None:
 
     pages = [
         st.Page(
-            "pages/dashboard.py",
-            title="Dashboard",
-            icon=":material/dashboard:",
+            "pages/home.py",
+            title="Home",
+            icon=":material/home:",
             default=True,
         ),
         st.Page(
-            "pages/find_jobs.py",
-            title="Find Jobs",
+            "pages/job_search.py",
+            title="Job Search",
             icon=":material/search:",
         ),
         st.Page(
-            "pages/library.py",
-            title="My Library",
-            icon=":material/bookmark:",
-        ),
-        st.Page(
-            "pages/resume_profile.py",
-            title="Resume & Profile",
+            "pages/resume_analysis.py",
+            title="Resume Analysis",
             icon=":material/description:",
         ),
         st.Page(
             "pages/recommendations.py",
             title="Recommendations",
-            icon=":material/recommend:",
-        ),
-        st.Page(
-            "pages/settings.py",
-            title="Settings",
-            icon=":material/settings:",
+            icon=":material/auto_awesome:",
         ),
     ]
 

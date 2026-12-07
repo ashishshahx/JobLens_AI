@@ -274,6 +274,38 @@ class TestJobSearchServiceFallback(unittest.TestCase):
         self.assertEqual(resp.attempted_providers, ["Jooble", "Adzuna"])
         self.assertEqual(resp.data_status, "unavailable")
 
+    def test_search_jobs_deduplicates_duplicate_listings(self) -> None:
+        session = MagicMock()
+        session.post.return_value = _mock_response(
+            200,
+            {
+                "totalCount": 2,
+                "jobs": [
+                    {
+                        "id": "dup-1",
+                        "title": "Python Developer",
+                        "company": "Alpha",
+                        "location": "Bengaluru",
+                        "link": "https://in.jooble.org/desc/dup-1",
+                    },
+                    {
+                        "id": "dup-1",
+                        "title": "Python Developer",
+                        "company": "Alpha",
+                        "location": "Bengaluru",
+                        "link": "https://in.jooble.org/desc/dup-1",
+                    },
+                ],
+            },
+        )
+        resp = search_jobs(
+            "Python",
+            "Bengaluru",
+            providers=[JoobleProvider(api_key="jk", session=session)],
+        )
+        self.assertTrue(resp.ok)
+        self.assertEqual(len(resp.jobs), 1)
+
 
 class TestFindJobsPageIntegration(unittest.TestCase):
     """Test Find Jobs UI rendering with mocked search_jobs responses."""
@@ -305,7 +337,7 @@ class TestFindJobsPageIntegration(unittest.TestCase):
         )
         with patch("src.services.search_jobs", return_value=mocked_resp):
             at = AppTest.from_file(
-                str(PROJECT_ROOT / "pages" / "find_jobs.py"), default_timeout=10
+                str(PROJECT_ROOT / "pages" / "job_search.py"), default_timeout=10
             )
             at.run()
             at.text_input[0].input("Python Engineer")
@@ -313,7 +345,7 @@ class TestFindJobsPageIntegration(unittest.TestCase):
             at.button[0].click().run()
             self.assertFalse(at.exception)
             rendered = "\n".join(md.value for md in at.markdown)
-            self.assertIn("LIVE · Jooble", rendered)
+            self.assertIn("Found 1 Jobs", rendered)
             self.assertIn("Python Engineer", rendered)
             self.assertTrue(len(at.get("link_button")) >= 1)
 

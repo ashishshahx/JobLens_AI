@@ -5,6 +5,10 @@ from src.database.connection import (
     get_connection,
     initialize_database,
 )
+from src.database.resume_repo import (
+    ResumeProfileRepository,
+    SearchHistoryRepository,
+)
 from src.database.saved_jobs_repo import (
     WATCHLIST_STATUSES,
     RepositoryResult,
@@ -15,8 +19,10 @@ from src.database.saved_jobs_repo import (
 __all__ = [
     "CURRENT_SCHEMA_VERSION",
     "RepositoryResult",
+    "ResumeProfileRepository",
     "SavedJobRecord",
     "SavedJobsRepository",
+    "SearchHistoryRepository",
     "WATCHLIST_STATUSES",
     "get_connection",
     "initialize_database",

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
-from src.jobs import load_demo_jobs
+from src.database import ResumeProfileRepository
 from src.matching import RecommendationPreferences, recommend_jobs, score_job
 from src.providers import NormalizedJob
 from src.resume import ResumeProfile
@@ -37,7 +40,7 @@ def _job(
         salary_min=salary_min,
         salary_max=None,
         posted_date="2026-12-07",
-        source="Jooble" if data_status == "live" else "Demo Dataset",
+        source="Jooble",
         job_url=job_url,
         fetched_at="2026-12-07T18:00:00+00:00",
         data_status=data_status,
@@ -120,73 +123,137 @@ class TestMatchingScorer(unittest.TestCase):
         self.assertEqual(ranked[0].score, 100.0)
         self.assertTrue(ranked[-1].insufficient_data)
 
-    def test_integration_with_demo_jobs(self) -> None:
-        demo_jobs = load_demo_jobs()
-        ranked = recommend_jobs(["Python", "FastAPI", "SQLite", "Pytest"], demo_jobs)
-        self.assertEqual(len(ranked), len(demo_jobs))
-        self.assertTrue(ranked[0].score is not None and ranked[0].score > 0)
+    def test_integration_with_parsed_job_pool(self) -> None:
+        pool = [
+            _job("1", "Python API Dev", "Python, FastAPI, SQLite, and Pytest."),
+            _job("2", "Frontend Dev", "React and TypeScript."),
+        ]
+        ranked = recommend_jobs(["Python", "FastAPI", "SQLite", "Pytest"], pool)
+        self.assertEqual(len(ranked), 2)
+        self.assertEqual(ranked[0].score, 100.0)
+        self.assertEqual(ranked[1].score, 0.0)
+
+    def test_profile_title_and_experience_criteria_integration(self) -> None:
+        jobs = [
+            _job("1", "Python Backend Engineer", "Python and SQL required. 2+ years experience."),
+            _job("2", "Senior Java Architect", "Python, SQL, and 5+ years experience required."),
+        ]
+        ranked = recommend_jobs(
+            ["Python", "SQL"],
+            jobs,
+            target_role="Python Backend Engineer",
+            experience_summary="2+ years experience",
+        )
+        self.assertEqual(ranked[0].job.job_id, "1")
+        self.assertGreater(ranked[0].score or 0.0, ranked[1].score or 0.0)
+        self.assertEqual(ranked[0].title_match_ratio, 1.0)
+        self.assertEqual(ranked[0].experience_compatibility, "compatible")
 
 
 class TestRecommendationsPageUI(unittest.TestCase):
     """Test Recommendations page states and interactions via AppTest."""
 
     def test_requires_resume_when_missing(self) -> None:
-        at = AppTest.from_file(
-            str(PROJECT_ROOT / "pages" / "recommendations.py"), default_timeout=10
-        )
-        at.run()
-        self.assertFalse(at.exception)
-        html = "\n".join(md.value for md in at.markdown)
-        self.assertIn("Upload a Resume First", html)
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "rec_empty.db")
+            with patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False):
+                at = AppTest.from_file(
+                    str(PROJECT_ROOT / "pages" / "recommendations.py"), default_timeout=10
+                )
+                at.run()
+                self.assertFalse(at.exception)
+                html = "\n".join(md.value for md in at.markdown)
+                self.assertIn("Your Recommendations Are Waiting", html)
+                self.assertTrue(
+                    any(b.key == "rec_analyze_resume_btn" for b in at.button)
+                )
 
-    def test_loads_demo_pool_and_ranks_with_disabled_demo_apply(self) -> None:
-        at = AppTest.from_file(
-            str(PROJECT_ROOT / "pages" / "recommendations.py"), default_timeout=10
-        )
-        at.session_state["resume_profile"] = ResumeProfile(
-            filename="sample.pdf",
-            file_type="pdf",
-            file_size_bytes=1024,
-            extracted_text="Python FastAPI SQLite Pytest",
-            skills=["FastAPI", "Pytest", "Python", "SQLite"],
-            parse_status="success",
-            page_count=1,
-            char_count=28,
-        )
-        at.run()
-        self.assertFalse(at.exception)
-        at.button("rec_load_demo_btn").click().run()
-        self.assertFalse(at.exception)
-        html = "\n".join(md.value for md in at.markdown)
-        self.assertIn("DEMO MODE", html)
-        self.assertIn("Ranked Recommendations", html)
-        self.assertIn("Match Estimate", html)
-        self.assertEqual(len(at.get("link_button")), 0)
+    def test_empty_job_pool_prompts_job_search(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "rec_nojobs.db")
+            with patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False):
+                at = AppTest.from_file(
+                    str(PROJECT_ROOT / "pages" / "recommendations.py"), default_timeout=10
+                )
+                at.session_state["resume_profile"] = ResumeProfile(
+                    filename="sample.pdf",
+                    file_type="pdf",
+                    file_size_bytes=1024,
+                    extracted_text="Python FastAPI SQLite Pytest",
+                    skills=["FastAPI", "Pytest", "Python", "SQLite"],
+                    parse_status="success",
+                    page_count=1,
+                    char_count=28,
+                )
+                at.run()
+                self.assertFalse(at.exception)
+                html = "\n".join(md.value for md in at.markdown)
+                self.assertIn("No Job Listings Loaded Yet", html)
+                self.assertTrue(
+                    any(b.key == "rec_go_job_search_btn" for b in at.button)
+                )
 
     def test_live_job_pool_renders_apply_now_link_button(self) -> None:
-        at = AppTest.from_file(
-            str(PROJECT_ROOT / "pages" / "recommendations.py"), default_timeout=10
-        )
-        at.session_state["resume_profile"] = ResumeProfile(
-            filename="sample.pdf",
-            file_type="pdf",
-            file_size_bytes=1024,
-            extracted_text="Python FastAPI",
-            skills=["FastAPI", "Python"],
-            parse_status="success",
-            page_count=1,
-            char_count=14,
-        )
-        at.session_state["last_search_response"] = JobSearchResponse(
-            ok=True,
-            jobs=[_job("live:1", "Python API Dev", "Python and FastAPI.")],
-            active_provider="Jooble",
-            data_status="live",
-        )
-        at.run()
-        self.assertFalse(at.exception)
-        self.assertEqual(len(at.get("link_button")), 1)
-        self.assertEqual(at.get("link_button")[0].url, "https://in.jooble.org/desc/1")
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "rec_live.db")
+            with patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False):
+                at = AppTest.from_file(
+                    str(PROJECT_ROOT / "pages" / "recommendations.py"), default_timeout=10
+                )
+                at.session_state["resume_profile"] = ResumeProfile(
+                    filename="sample.pdf",
+                    file_type="pdf",
+                    file_size_bytes=1024,
+                    extracted_text="Python FastAPI",
+                    skills=["FastAPI", "Python"],
+                    parse_status="success",
+                    page_count=1,
+                    char_count=14,
+                )
+                at.session_state["last_search_response"] = JobSearchResponse(
+                    ok=True,
+                    jobs=[_job("live:1", "Python API Dev", "Python and FastAPI.")],
+                    active_provider="Jooble",
+                    data_status="live",
+                )
+                at.run()
+                self.assertFalse(at.exception)
+                self.assertEqual(len(at.get("link_button")), 1)
+                self.assertEqual(at.get("link_button")[0].url, "https://in.jooble.org/desc/1")
+
+    def test_recommendations_loads_persisted_profile_and_handles_zero_match(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "rec_persisted.db")
+            repo = ResumeProfileRepository(db_path)
+            save_res = repo.save_profile(
+                ResumeProfile(
+                    filename="persisted.pdf",
+                    file_type="pdf",
+                    file_size_bytes=1024,
+                    extracted_text="Rust Kubernetes",
+                    skills=["Kubernetes", "Rust"],
+                    parse_status="success",
+                    page_count=1,
+                    char_count=15,
+                    target_role="Systems Engineer",
+                )
+            )
+            self.assertTrue(save_res.ok)
+            with patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False):
+                at = AppTest.from_file(
+                    str(PROJECT_ROOT / "pages" / "recommendations.py"), default_timeout=10
+                )
+                at.session_state["last_search_response"] = JobSearchResponse(
+                    ok=True,
+                    jobs=[_job("live:9", "Frontend React Developer", "React and TypeScript.")],
+                    active_provider="Jooble",
+                    data_status="live",
+                )
+                at.run()
+                self.assertFalse(at.exception)
+                html = "\n".join(md.value for md in at.markdown)
+                self.assertIn("Systems Engineer", html)
+                self.assertIn("Low Skill Overlap", html)
 
 
 if __name__ == "__main__":

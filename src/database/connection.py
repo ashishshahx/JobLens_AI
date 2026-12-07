@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Iterator
 
 SCHEMA_PATH = Path(__file__).resolve().with_name("schema.sql")
-CURRENT_SCHEMA_VERSION = 2
+CURRENT_SCHEMA_VERSION = 3
 
 
 @contextmanager
@@ -44,7 +44,7 @@ def initialize_database(db_path: str | Path) -> None:
             """,
             (
                 CURRENT_SCHEMA_VERSION,
-                "Job cache tables + saved_jobs library table",
+                "Job cache + saved_jobs + resume_profiles + search_history tables",
                 now_iso,
             ),
         )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -19,7 +20,6 @@ from src.jobs import (
     apply_job_filters,
     build_search_key,
     get_available_filter_options,
-    load_demo_jobs,
 )
 from src.providers import JoobleProvider, NormalizedJob, ProviderError
 from src.services.job_search import JobSearchResponse, search_jobs
@@ -298,51 +298,78 @@ class TestJobFilters(unittest.TestCase):
         self.assertEqual(empty, [])
 
 
-class TestDemoModeAndFindJobsUI(unittest.TestCase):
-    """Tests 1–4, 7–8, 14–18: Details view, missing fields, Demo Mode, Apply, and filters UI."""
+class TestDetailsFiltersAndJobSearchUI(unittest.TestCase):
+    """Tests 1–4, 7–8, 14: Details view, missing fields, Apply, and filters UI."""
 
-    def test_load_demo_jobs_enforces_demo_status_and_empty_url(self) -> None:
-        demo_jobs = load_demo_jobs()
-        self.assertGreaterEqual(len(demo_jobs), 5)
-        for job in demo_jobs:
-            self.assertEqual(job.data_status, "demo")
-            self.assertEqual(job.job_url, "")
-            self.assertEqual(job.source, "Demo Dataset")
-
-    def test_demo_mode_ui_labels_disabled_apply_filters_and_details(self) -> None:
-        at = AppTest.from_file(
-            str(PROJECT_ROOT / "pages" / "find_jobs.py"), default_timeout=10
+    def test_job_search_filters_clear_and_details_with_live_response(self) -> None:
+        mocked_resp = JobSearchResponse(
+            ok=True,
+            jobs=[
+                _make_job(
+                    job_id="jooble:1",
+                    title="Junior Python Developer",
+                    company="Tech One",
+                    location="Bengaluru, India",
+                    job_type="Full-time",
+                    description="Python developer with 1-3 years experience.",
+                    source="Jooble",
+                    job_url="https://in.jooble.org/desc/1",
+                    data_status="live",
+                ),
+                _make_job(
+                    job_id="jooble:2",
+                    title="Data Analyst Intern",
+                    company="Tech Two",
+                    location="Pune, India",
+                    job_type="Internship",
+                    description="Internship for freshers.",
+                    source="Jooble",
+                    job_url="",
+                    data_status="live",
+                ),
+            ],
+            active_provider="Jooble",
+            attempted_providers=["Jooble"],
+            fetched_at="2026-12-07T18:00:00+00:00",
+            data_status="live",
         )
-        at.run()
-        self.assertFalse(at.exception)
+        with patch("src.services.search_jobs", return_value=mocked_resp):
+            at = AppTest.from_file(
+                str(PROJECT_ROOT / "pages" / "job_search.py"), default_timeout=10
+            )
+            at.run()
+            at.text_input[0].input("Python")
+            at.button[0].click().run()
+            self.assertFalse(at.exception)
+            self.assertEqual(len(at.get("link_button")), 1)
 
-        # Switch to Demo Mode
-        at.radio[0].set_value("Demo Mode (Sample Data)").run()
-        self.assertFalse(at.exception)
-        html_demo = "\n".join(md.value for md in at.markdown)
-        self.assertIn("DEMO MODE", html_demo)
-        self.assertEqual(len(at.get("link_button")), 0)  # Apply Now disabled in Demo Mode
+            # Filter by Job Type (Internship) and Experience (Fresher)
+            at.checkbox("filter_intern").check().run()
+            html_intern = "\n".join(md.value for md in at.markdown)
+            self.assertIn("Found 1 Jobs", html_intern)
+            self.assertIn("Data Analyst Intern", html_intern)
 
-        # Filter to empty and then Clear Filters
-        at.text_input("filter_keyword").input("NonExistentSkillXYZ").run()
-        html_filtered = "\n".join(md.value for md in at.markdown)
-        self.assertIn("No Listings Match Current Filters", html_filtered)
+            # Filter to empty (Full-time + Internship impossible? No, check Full-time + Pune)
+            at.selectbox("filter_location").select("Bengaluru, India").run()
+            html_empty = "\n".join(md.value for md in at.markdown)
+            self.assertIn("No Jobs Match Selected Filters", html_empty)
 
-        at.button("clear_filters_btn").click().run()
-        self.assertFalse(at.exception)
-        html_cleared = "\n".join(md.value for md in at.markdown)
-        self.assertIn("Junior Python Developer", html_cleared)
+            # Clear All restores all results
+            at.button("clear_all_filters_btn").click().run()
+            self.assertFalse(at.exception)
+            html_cleared = "\n".join(md.value for md in at.markdown)
+            self.assertIn("Found 2 Jobs", html_cleared)
 
-        # Open View Details on first demo job and return
-        view_btn = next(b for b in at.button if b.label == "View Details")
-        view_btn.click().run()
-        self.assertFalse(at.exception)
-        html_details = "\n".join(md.value for md in at.markdown)
-        self.assertIn("Job Description", html_details)
-        self.assertIn("Disabled in Demo Mode", html_details)
+            # Open View Details on first job and return
+            view_btn = next(b for b in at.button if b.label == "View Details →")
+            view_btn.click().run()
+            self.assertFalse(at.exception)
+            html_details = "\n".join(md.value for md in at.markdown)
+            self.assertIn("Job Description", html_details)
+            self.assertEqual(len(at.get("link_button")), 1)
 
-        at.button("back_to_results_btn").click().run()
-        self.assertFalse(at.exception)
+            at.button("back_to_search_btn").click().run()
+            self.assertFalse(at.exception)
 
     def test_live_details_missing_fields_and_apply_button(self) -> None:
         mocked_resp = JobSearchResponse(
@@ -371,7 +398,7 @@ class TestDemoModeAndFindJobsUI(unittest.TestCase):
         )
         with patch("src.services.search_jobs", return_value=mocked_resp):
             at = AppTest.from_file(
-                str(PROJECT_ROOT / "pages" / "find_jobs.py"), default_timeout=10
+                str(PROJECT_ROOT / "pages" / "job_search.py"), default_timeout=10
             )
             at.run()
             at.text_input[0].input("Python Intern")
@@ -382,13 +409,57 @@ class TestDemoModeAndFindJobsUI(unittest.TestCase):
                 at.get("link_button")[0].url, "https://in.jooble.org/desc/99"
             )
 
-            view_btn = next(b for b in at.button if b.label == "View Details")
+            view_btn = next(b for b in at.button if b.label == "View Details →")
             view_btn.click().run()
             self.assertFalse(at.exception)
             html_details = "\n".join(md.value for md in at.markdown)
             self.assertIn("Not provided", html_details)
-            self.assertIn("https://in.jooble.org/desc/99", html_details)
             self.assertEqual(len(at.get("link_button")), 1)
+
+    def test_job_search_pagination_next_prev_pages(self) -> None:
+        page1_jobs = [
+            _make_job(f"jooble:{i}", title=f"Python Role {i}", job_url=f"https://in.jooble.org/desc/{i}")
+            for i in range(1, 21)
+        ]
+        page2_jobs = [
+            _make_job("jooble:21", title="Page Two Senior Python Role", job_url="https://in.jooble.org/desc/21")
+        ]
+
+        def _fake_search(query: str, location: str = "", page: int = 1, limit: int = 20):
+            return JobSearchResponse(
+                ok=True,
+                jobs=page2_jobs if page == 2 else page1_jobs,
+                active_provider="Jooble",
+                attempted_providers=["Jooble"],
+                total_count=25,
+                data_status="live",
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "page_test.db")
+            with (
+                patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False),
+                patch("src.services.search_jobs", side_effect=_fake_search) as mocked_search,
+            ):
+                at = AppTest.from_file(
+                    str(PROJECT_ROOT / "pages" / "job_search.py"), default_timeout=10
+                )
+                at.run()
+                at.text_input[0].input("Python")
+                at.button[0].click().run()
+                self.assertFalse(at.exception)
+                self.assertIn("Page 1", "\n".join(md.value for md in at.markdown))
+
+                at.button("search_next_page_btn").click().run()
+                self.assertFalse(at.exception)
+                html_p2 = "\n".join(md.value for md in at.markdown)
+                self.assertIn("Page 2", html_p2)
+                self.assertIn("Page Two Senior Python Role", html_p2)
+                self.assertEqual(mocked_search.call_args_list[-1].kwargs.get("page"), 2)
+
+                at.button("search_prev_page_btn").click().run()
+                self.assertFalse(at.exception)
+                self.assertIn("Page 1", "\n".join(md.value for md in at.markdown))
 
 
 if __name__ == "__main__":

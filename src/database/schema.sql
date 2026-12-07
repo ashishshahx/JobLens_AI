@@ -73,3 +73,46 @@ CREATE INDEX IF NOT EXISTS idx_saved_jobs_status
 
 CREATE INDEX IF NOT EXISTS idx_saved_jobs_provider_job
     ON saved_jobs(provider, job_id);
+
+CREATE TABLE IF NOT EXISTS resume_profiles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    content_hash TEXT NOT NULL UNIQUE,
+    filename TEXT NOT NULL,
+    file_type TEXT NOT NULL,
+    file_size_bytes INTEGER NOT NULL,
+    page_count INTEGER NOT NULL DEFAULT 0,
+    char_count INTEGER NOT NULL DEFAULT 0,
+    candidate_name TEXT NOT NULL DEFAULT '',
+    candidate_email TEXT NOT NULL DEFAULT '',
+    target_role TEXT NOT NULL DEFAULT '',
+    experience_summary TEXT NOT NULL DEFAULT '',
+    professional_summary TEXT NOT NULL DEFAULT '',
+    work_experience_json TEXT NOT NULL DEFAULT '[]',
+    education_json TEXT NOT NULL DEFAULT '[]',
+    skills_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS resume_skills (
+    profile_id INTEGER NOT NULL,
+    skill_name TEXT NOT NULL,
+    PRIMARY KEY (profile_id, skill_name),
+    FOREIGN KEY (profile_id) REFERENCES resume_profiles(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS search_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    query TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    provider TEXT NOT NULL DEFAULT '',
+    result_count INTEGER NOT NULL DEFAULT 0,
+    data_status TEXT NOT NULL DEFAULT 'live',
+    searched_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_resume_profiles_updated
+    ON resume_profiles(updated_at DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_search_history_searched_at
+    ON search_history(searched_at DESC, id DESC);

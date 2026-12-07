@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import io
 import logging
+import os
+import tempfile
+import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import docx
 import pymupdf
 from streamlit.testing.v1 import AppTest
 
+from src.config.settings import load_configuration
 from src.resume import (
     ResumeProfile,
     extract_skills,
@@ -138,35 +143,63 @@ class TestResumeValidationAndParsing(unittest.TestCase):
             "corrupt_file",
         )
 
-
-class TestResumeProfileUIIntegration(unittest.TestCase):
-    """Verify Resume & Profile UI renders parsed and error profiles cleanly."""
-
-    def test_resume_profile_ui_renders_parsed_skills_and_clear(self) -> None:
-        at = AppTest.from_file(
-            str(PROJECT_ROOT / "pages" / "resume_profile.py"), default_timeout=10
+    def test_ten_mb_upload_limit_config_and_validation(self) -> None:
+        cfg_toml = tomllib.loads(
+            (PROJECT_ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
         )
-        at.session_state["resume_profile"] = ResumeProfile(
-            filename="demo.pdf",
-            file_type="pdf",
-            file_size_bytes=2048,
-            extracted_text="Python FastAPI SQLite",
-            skills=["FastAPI", "Python", "SQLite"],
-            parse_status="success",
-            page_count=1,
-            char_count=21,
-        )
-        at.run()
-        self.assertFalse(at.exception)
-        rendered = "\n".join(md.value for md in at.markdown)
-        self.assertIn("Resume Parsed Successfully", rendered)
-        self.assertIn("FastAPI", rendered)
-        self.assertIn("Python", rendered)
+        self.assertEqual(cfg_toml.get("server", {}).get("maxUploadSize"), 10)
+        self.assertEqual(load_configuration()["max_resume_size_mb"], "10")
 
-        at.button("clear_resume_profile_btn").click().run()
-        self.assertFalse(at.exception)
-        cleared = "\n".join(md.value for md in at.markdown)
-        self.assertIn("No Resume Profile Available", cleared)
+        # Valid PDF under 10 MB (> 5 MB legacy limit) succeeds under default 10 MB limit
+        six_mb_pdf = _build_pdf_bytes("Python FastAPI") + (b"\n%" + b"0" * (6 * 1024 * 1024))
+        ok_profile = parse_resume("large_valid.pdf", six_mb_pdf)
+        self.assertTrue(ok_profile.is_valid)
+
+        # File strictly over 10 MB fails backend validation cleanly
+        over_ten_mb = b"%PDF-1.4" + (b"0" * (10 * 1024 * 1024 + 100))
+        too_big = parse_resume("too_big.pdf", over_ten_mb)
+        self.assertFalse(too_big.is_valid)
+        self.assertEqual(too_big.parse_status, "invalid_file")
+        self.assertIn("10 MB", too_big.error_message or "")
+
+
+class TestResumeAnalysisUIIntegration(unittest.TestCase):
+    """Verify Resume Analysis UI renders structured sections and clear state."""
+
+    def test_resume_analysis_ui_renders_parsed_sections_and_clear(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "resume_ui.db")
+            with patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False):
+                at = AppTest.from_file(
+                    str(PROJECT_ROOT / "pages" / "resume_analysis.py"), default_timeout=10
+                )
+                at.session_state["resume_profile"] = ResumeProfile(
+                    filename="demo.pdf",
+                    file_type="pdf",
+                    file_size_bytes=2048,
+                    extracted_text="Python FastAPI SQLite",
+                    skills=["FastAPI", "Python", "SQLite"],
+                    parse_status="success",
+                    page_count=1,
+                    char_count=21,
+                    candidate_name="Aarav Sharma",
+                    target_role="Software Engineer",
+                    experience_summary="2+ years experience",
+                )
+                at.run()
+                self.assertFalse(at.exception)
+                rendered = "\n".join(md.value for md in at.markdown)
+                self.assertIn("Supported formats: PDF, DOCX | Maximum file size: 10 MB", rendered)
+                self.assertIn("Resume Analyzed", rendered)
+                self.assertIn("Personal Information", rendered)
+                self.assertIn("Technical Skills", rendered)
+                self.assertIn("FastAPI", rendered)
+                self.assertIn("Python", rendered)
+
+                at.button("resume_clear_btn").click().run()
+                self.assertFalse(at.exception)
+                cleared = "\n".join(md.value for md in at.markdown)
+                self.assertNotIn("Resume Analyzed", cleared)
 
 
 if __name__ == "__main__":

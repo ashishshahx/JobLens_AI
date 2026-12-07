@@ -1,4 +1,4 @@
-"""Job search orchestration service with provider priority, policy-aware cache, and Demo Mode."""
+"""Job search orchestration service with provider priority and policy-aware cache."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from typing import Sequence
 
 from src.config.settings import load_configuration, load_provider_credentials
 from src.jobs.cache_service import JobCacheService
-from src.jobs.demo_service import load_demo_jobs
 from src.providers import (
     AdzunaProvider,
     BaseJobProvider,
@@ -63,6 +62,30 @@ def build_configured_providers() -> list[BaseJobProvider]:
     return [provider for provider in candidates if provider.is_configured()]
 
 
+def _deduplicate_jobs(jobs: Sequence[NormalizedJob]) -> list[NormalizedJob]:
+    """Preserve order while removing duplicate job listings by provider/id or signature."""
+    seen_ids: set[tuple[str, str]] = set()
+    seen_sigs: set[tuple[str, str, str]] = set()
+    unique: list[NormalizedJob] = []
+    for job in jobs:
+        id_key = (job.source.strip().lower(), job.job_id.strip())
+        sig_key = (
+            job.title.strip().lower(),
+            job.company.strip().lower(),
+            job.job_url.strip(),
+        )
+        if id_key[1] and id_key in seen_ids:
+            continue
+        if sig_key[2] and sig_key in seen_sigs:
+            continue
+        if id_key[1]:
+            seen_ids.add(id_key)
+        if sig_key[2]:
+            seen_sigs.add(sig_key)
+        unique.append(job)
+    return unique
+
+
 def _default_cache_service() -> JobCacheService:
     config = load_configuration()
     try:
@@ -72,26 +95,6 @@ def _default_cache_service() -> JobCacheService:
     return JobCacheService(
         db_path=config.get("database_path", "data/job_lens.db"),
         ttl_minutes=ttl,
-    )
-
-
-def get_demo_search_response(
-    query: str = "",
-    location: str = "",
-) -> JobSearchResponse:
-    """Return explicitly labelled illustrative Demo Mode listings."""
-    jobs = load_demo_jobs(query=query, location=location)
-    fetched_at = jobs[0].fetched_at if jobs else None
-    return JobSearchResponse(
-        ok=True,
-        jobs=jobs,
-        active_provider="Demo Dataset",
-        attempted_providers=["Demo Dataset"],
-        fetched_at=fetched_at,
-        total_count=len(jobs),
-        data_status="demo",
-        cache_persisted=False,
-        cache_notice="Demo Mode uses illustrative fictional sample data only.",
     )
 
 
@@ -127,7 +130,7 @@ def search_jobs(
             ok=False,
             error_message=(
                 "No job provider credentials are configured. Copy .env.example to .env "
-                "and configure JOOBLE_API_KEY locally, or switch to Demo Mode."
+                "and configure JOOBLE_API_KEY locally."
             ),
             data_status="unavailable",
         )
@@ -169,22 +172,23 @@ def search_jobs(
                 page=page,
                 limit=limit,
             )
+            deduped_jobs = _deduplicate_jobs(result.jobs)
             logger.info(
                 "Job search completed via %s: %d results",
                 provider.name,
-                len(result.jobs),
+                len(deduped_jobs),
             )
             persisted, policy_note = cache.store_search_results(
                 cleaned_query,
                 cleaned_location,
                 provider.name,
-                result.jobs,
+                deduped_jobs,
                 fetched_at=result.fetched_at,
             )
             fallback_used = index > 0
             return JobSearchResponse(
                 ok=True,
-                jobs=result.jobs,
+                jobs=deduped_jobs,
                 active_provider=provider.name,
                 attempted_providers=attempted,
                 fallback_used=fallback_used,

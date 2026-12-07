@@ -12,11 +12,15 @@ from streamlit.testing.v1 import AppTest
 
 from src.database import (
     CURRENT_SCHEMA_VERSION,
+    ResumeProfileRepository,
     SavedJobsRepository,
+    SearchHistoryRepository,
     get_connection,
     initialize_database,
 )
 from src.providers import NormalizedJob
+from src.resume import ResumeProfile
+from src.services import JobSearchResponse
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -66,14 +70,14 @@ class TestSavedJobsRepository(unittest.TestCase):
             self.assertTrue(dup.already_exists)
             self.assertEqual(repo.count_saved_jobs(), 1)
 
-            demo_job = _sample_job(
-                job_id="demo:001",
-                source="Demo Dataset",
-                title="Sample Dev",
-                job_url="https://should-be-stripped.example",
-                data_status="demo",
+            no_url_job = _sample_job(
+                job_id="jooble:202",
+                source="Jooble",
+                title="Role Without URL",
+                job_url="javascript:alert(1)",
+                data_status="live",
             )
-            self.assertTrue(repo.save_job(demo_job).ok)
+            self.assertTrue(repo.save_job(no_url_job).ok)
 
             # Update watchlist status
             upd = repo.update_status("Jooble", "jooble:101", "Watching")
@@ -89,9 +93,8 @@ class TestSavedJobsRepository(unittest.TestCase):
             self.assertEqual((watching.data or [])[0].title, "Python Backend Engineer")
 
             all_saved = restarted_repo.list_saved_jobs("All")
-            demo_rec = next(r for r in (all_saved.data or []) if r.provider == "Demo Dataset")
-            self.assertEqual(demo_rec.data_status, "demo")
-            self.assertEqual(demo_rec.job_url, "")  # Demo URLs never persisted
+            sanitized_rec = next(r for r in (all_saved.data or []) if r.job_id == "jooble:202")
+            self.assertEqual(sanitized_rec.job_url, "")  # Unsafe URL rejected
 
             # Remove and clear
             rem = restarted_repo.remove_job("Jooble", "jooble:101")
@@ -115,7 +118,9 @@ class TestSavedJobsRepository(unittest.TestCase):
                         "SELECT name FROM sqlite_master WHERE type='table'"
                     ).fetchall()
                 }
-                self.assertNotIn("resume_profiles", tables)
+                self.assertIn("resume_profiles", tables)
+                self.assertIn("resume_skills", tables)
+                self.assertIn("search_history", tables)
                 cache_count = conn.execute("SELECT COUNT(*) FROM jobs_cache").fetchone()[0]
                 self.assertEqual(cache_count, 0)
 
@@ -125,6 +130,13 @@ class TestSavedJobsRepository(unittest.TestCase):
                 }
                 self.assertNotIn("description", cols)
                 self.assertNotIn("extracted_text", cols)
+
+                prof_cols = {
+                    row["name"]
+                    for row in conn.execute("PRAGMA table_info(resume_profiles)").fetchall()
+                }
+                self.assertNotIn("raw_bytes", prof_cols)
+                self.assertNotIn("extracted_text", prof_cols)
 
                 mig = conn.execute(
                     "SELECT version FROM schema_migrations WHERE version = ?",
@@ -144,56 +156,125 @@ class TestSavedJobsRepository(unittest.TestCase):
             self.assertEqual(repo.count_saved_jobs(), 0)
 
 
-class TestLibraryAndSaveUIIntegration(unittest.TestCase):
-    """Test saving from Find Jobs and managing watchlist in My Library via AppTest."""
+class TestSavedJobsInJobSearchUIIntegration(unittest.TestCase):
+    """Test saving from Job Search and managing saved jobs via AppTest."""
 
-    def test_save_from_find_jobs_and_manage_in_library(self) -> None:
+    def test_save_from_job_search_and_manage_saved_view(self) -> None:
+        mocked_resp = JobSearchResponse(
+            ok=True,
+            jobs=[_sample_job(title="Junior Python Developer")],
+            active_provider="Jooble",
+            data_status="live",
+        )
         with tempfile.TemporaryDirectory() as tmp:
             db_path = str(Path(tmp) / "app_ui_test.db")
-            with patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False):
-                # Switch Find Jobs to Demo Mode and save first listing
+            with (
+                patch.dict(os.environ, {"DATABASE_PATH": db_path}, clear=False),
+                patch("src.services.search_jobs", return_value=mocked_resp),
+            ):
+                # Search on Job Search and save first listing
                 at_find = AppTest.from_file(
-                    str(PROJECT_ROOT / "pages" / "find_jobs.py"), default_timeout=10
+                    str(PROJECT_ROOT / "pages" / "job_search.py"), default_timeout=10
                 )
                 at_find.run()
-                at_find.radio[0].set_value("Demo Mode (Sample Data)").run()
+                at_find.text_input[0].input("Python")
+                at_find.button[0].click().run()
                 save_btn = next(b for b in at_find.button if b.label == "Save")
                 save_btn.click().run()
                 self.assertFalse(at_find.exception)
 
-                # Verify saved job appears in My Library and can be updated
-                at_lib = AppTest.from_file(
-                    str(PROJECT_ROOT / "pages" / "library.py"), default_timeout=10
-                )
-                at_lib.run()
-                self.assertFalse(at_lib.exception)
-                html = "\n".join(md.value for md in at_lib.markdown)
-                self.assertIn("1 Saved Job(s)", html)
+                # Switch to Saved Jobs view inside Job Search
+                at_find.radio("job_search_view_radio").set_value("Saved Jobs").run()
+                self.assertFalse(at_find.exception)
+                html = "\n".join(md.value for md in at_find.markdown)
                 self.assertIn("Junior Python Developer", html)
-                self.assertIn("DEMO", html)
-                self.assertEqual(len(at_lib.get("link_button")), 0)
+                self.assertEqual(len(at_find.get("link_button")), 1)
 
                 # Update status to Watching
                 status_sel = next(
-                    s for s in at_lib.selectbox if s.key.startswith("lib_status_select_")
+                    s for s in at_find.selectbox if s.key.startswith("saved_status_")
                 )
                 status_sel.select("Watching")
-                upd_btn = next(b for b in at_lib.button if b.label == "Update Status")
+                upd_btn = next(b for b in at_find.button if b.label == "Update")
                 upd_btn.click().run()
-                self.assertFalse(at_lib.exception)
+                self.assertFalse(at_find.exception)
+                html_watching = "\n".join(md.value for md in at_find.markdown)
+                self.assertIn("Watching", html_watching)
 
-                # Filter by Watching -> still visible
-                at_lib.selectbox("library_status_filter").select("Watching").run()
-                html_watching = "\n".join(md.value for md in at_lib.markdown)
-                self.assertIn("1 Saved Job(s)", html_watching)
-
-                # Remove item -> library empty
-                rem_btn = next(b for b in at_lib.button if b.label == "Remove")
+                # Remove item -> empty saved state
+                rem_btn = next(b for b in at_find.button if b.label == "Remove")
                 rem_btn.click().run()
-                self.assertFalse(at_lib.exception)
-                at_lib.selectbox("library_status_filter").select("All Saved Jobs").run()
-                html_empty = "\n".join(md.value for md in at_lib.markdown)
-                self.assertIn("No Saved Jobs Found", html_empty)
+                self.assertFalse(at_find.exception)
+                html_empty = "\n".join(md.value for md in at_find.markdown)
+                self.assertIn("No Saved Jobs Yet", html_empty)
+
+
+class TestResumeAndHistoryRepositories(unittest.TestCase):
+    """Test SQLite persistence for analyzed resumes, skills, and search history."""
+
+    def test_resume_profile_repository_persistence_deduplication_and_clear(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "resume_repo.db"
+            repo = ResumeProfileRepository(db_path)
+
+            profile = ResumeProfile(
+                filename="candidate.pdf",
+                file_type="pdf",
+                file_size_bytes=4096,
+                extracted_text="Aarav Sharma\nTarget Role: Backend Engineer\nPython FastAPI SQLite",
+                skills=["FastAPI", "Python", "SQLite"],
+                parse_status="success",
+                page_count=1,
+                char_count=68,
+                candidate_name="Aarav Sharma",
+                target_role="Backend Engineer",
+                experience_summary="2+ years experience",
+                professional_summary="Backend developer specializing in Python APIs.",
+                work_experience=["Built microservices with FastAPI"],
+                education=["B.Tech Computer Science"],
+            )
+            first = repo.save_profile(profile)
+            self.assertTrue(first.ok)
+            self.assertFalse(first.already_exists)
+
+            # Saving same resume again updates without creating duplicate row
+            second = repo.save_profile(profile)
+            self.assertTrue(second.ok)
+            self.assertTrue(second.already_exists)
+            self.assertEqual(repo.count_profiles(), 1)
+
+            # Simulate app restart with fresh repository instance
+            restarted = ResumeProfileRepository(db_path).get_latest_profile()
+            self.assertTrue(restarted.ok)
+            self.assertIsNotNone(restarted.data)
+            assert restarted.data is not None
+            self.assertEqual(restarted.data.filename, "candidate.pdf")
+            self.assertEqual(restarted.data.target_role, "Backend Engineer")
+            self.assertEqual(restarted.data.skills, ["FastAPI", "Python", "SQLite"])
+            self.assertEqual(restarted.data.work_experience, ["Built microservices with FastAPI"])
+            self.assertEqual(restarted.data.education, ["B.Tech Computer Science"])
+
+            cleared = repo.clear_profiles()
+            self.assertTrue(cleared.ok)
+            self.assertEqual(repo.count_profiles(), 0)
+
+    def test_search_history_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "history.db"
+            hist = SearchHistoryRepository(db_path)
+            self.assertTrue(
+                hist.record_search(
+                    query="Python Developer",
+                    location="Bengaluru",
+                    provider="Jooble",
+                    result_count=15,
+                    data_status="live",
+                ).ok
+            )
+            listed = hist.list_recent_searches()
+            self.assertTrue(listed.ok)
+            self.assertEqual(len(listed.data or []), 1)
+            self.assertEqual((listed.data or [])[0]["query"], "Python Developer")
 
 
 if __name__ == "__main__":
