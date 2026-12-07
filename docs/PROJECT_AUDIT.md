@@ -157,10 +157,10 @@ None of the adapters are implemented. Official public documentation was checked 
 
 ## 11. Current Phase & Recommended Next Task
 
-- **Current Phase:** **Phase 1 — UI Foundation and Design System** (Completed; headless `AppTest` and HTTP checks passed; visual browser review pending user check).
-- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md` Phase 2 — Job Provider Research and Integration):**
-  1. Verify Jooble API registration, India domain (`in.jooble.org` vs `jooble.org`) coverage, attribution, and caching/retention terms, and record results in `docs/Provider_Notes.md`.
-  2. Implement the normalized job model (`src/jobs/models.py`), provider base interface (`src/providers/base.py`), and Jooble adapter (`src/providers/jooble.py`) with timeouts, credential-safe error logging, and mocked unit tests.
+- **Current Phase:** **Phase 2 — Job Provider Research & Integration** (Implemented & verified with mocked tests; live API smoke test pending user-configured `.env` credentials).
+- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md`):**
+  1. Optional: Configure `JOOBLE_API_KEY` (and/or `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) in a local `.env` file and run a live smoke test on `Find Jobs`.
+  2. Proceed to **Phase 3 — Job Details, Filters, Cache and Fallback** (job detail view, supported filters, TTL cache/provenance, rerun-call protection, and labelled `data/demo_jobs.json` fallback).
 
 ---
 
@@ -188,3 +188,12 @@ None of the adapters are implemented. Official public documentation was checked 
   - `unittest` + `streamlit.testing.v1.AppTest` (`tests/unit/test_phase1_ui.py`): `7/7` tests passed, covering Phase 0 preservation, switching across all `5` pages, query validation, watchlist labels, uploader placeholder, and `Settings` reusable state previews.
   - Live `streamlit run app.py --server.headless true --server.port 8501` returned `200 ok` on `/_stcore/health` and HTTP `200` (`Length=7863`) on `/`.
   - **Limitation:** Visual browser rendering and DevTools console check via the `browser` subagent could not run because `chrome_devtools` MCP tools are not connected in this session.
+
+---
+
+## 14. Phase 2 Job Provider Integration Results (2026-12-07)
+
+- **Official API Research:** Documented Jooble (`in.jooble.org/api/{api_key}`), Adzuna (`api.adzuna.com/v1/api/jobs/in/search/{page}`), and JSearch (deferred) in `docs/API_PROVIDER_RESEARCH.md`.
+- **Provider & Service Modules:** Added `src/providers/` (`base.py`, `normalizer.py`, `jooble.py`, `adzuna.py`, `__init__.py`), `src/services/job_search.py`, and updated `src/config/settings.py`, `.env.example`, `requirements.txt` (`requests==2.34.2`), `src/ui/components.py` (`render_job_card`), and `pages/find_jobs.py`.
+- **Verification:** `20/20` unit & `AppTest` tests pass (`tests/unit/test_phase1_ui.py`, `tests/unit/test_phase2_providers.py`) covering auth config, secret URL redaction, timeouts, HTTP errors, invalid JSON, missing fields, URL validation, fallback, and UI rendering.
+- **Limitation:** Live API smoke tests were not executed because `.env` credentials are not configured in the workspace.

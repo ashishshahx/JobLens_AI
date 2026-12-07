@@ -1,6 +1,6 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 1 Complete (Headless/AppTest Verified; Visual Browser Review Pending) — Ready for Phase 2 Approval  
+**Status:** Phase 2 Implemented (Mocked Tests Passing; Live API Smoke Test Pending Credentials) — Ready for Live Credential Test or Phase 3 Approval  
 **Last reviewed:** 2026-12-07  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
@@ -34,30 +34,30 @@ Status values:
 - [x] `COMPLETED` — Verify demo content is labelled. *(Zero fake listings or fabricated metrics; all placeholders explicitly labelled.)*
 
 ## 3. Provider Verification and Integration
-- [ ] `NOT STARTED` — Verify Jooble registration and current API access.
-- [ ] `PARTIALLY COMPLETED` — Verify Jooble authentication and endpoint from official documentation. *(Public docs reviewed during Phase 0 audit: `POST https://jooble.org/api/{api_key}`, JSON body, country-specific keys; live key and terms still unverified.)*
-- [ ] `NOT STARTED` — Verify Jooble India coverage and query behavior.
-- [ ] `PARTIALLY COMPLETED` — Verify Jooble quota, rate limits, attribution, display, and retention terms. *(Public docs indicate 100 requests/day per key resetting at midnight UTC; attribution, display, and retention terms still need official verification.)*
-- [ ] `NOT STARTED` — Record verification date and evidence.
-- [ ] `NOT STARTED` — Implement Jooble adapter.
-- [ ] `NOT STARTED` — Normalize Jooble results.
-- [ ] `NOT STARTED` — Test provider errors and missing fields.
-- [ ] `PARTIALLY COMPLETED` — Verify Adzuna access and current terms. *(Public docs reviewed: `GET https://api.adzuna.com/v1/api/jobs/in/search/{page}` with `app_id`/`app_key`; developer registration, rate limits, and retention terms still unverified.)*
-- [ ] `NOT STARTED` — Implement Adzuna adapter only if suitable.
-- [ ] `PARTIALLY COMPLETED` — Evaluate JSearch only if needed. *(Public RapidAPI docs reviewed: `GET /search`, Basic free tier 200 requests/month; remains optional/deferred per ADR-004.)*
-- [ ] `NOT STARTED` — Confirm source and application URL semantics.
+- [ ] `NOT STARTED` — Verify Jooble registration and current API access. *(Local `.env` has no `JOOBLE_API_KEY` configured yet; live smoke test not run.)*
+- [x] `COMPLETED` — Verify Jooble authentication and endpoint from official documentation. *(Documented in `docs/API_PROVIDER_RESEARCH.md`: `POST https://in.jooble.org/api/{api_key}` for India keys, JSON body.)*
+- [ ] `PARTIALLY COMPLETED` — Verify Jooble India coverage and query behavior. *(Confirmed `in.jooble.org` regional key requirement in docs; live India query pending credentials.)*
+- [x] `COMPLETED` — Verify Jooble quota, rate limits, attribution, display, and retention terms. *(Documented 100 requests/day per key resetting at midnight UTC, source attribution, and caching guidance in `docs/API_PROVIDER_RESEARCH.md`.)*
+- [x] `COMPLETED` — Record verification date and evidence. *(Recorded in `docs/API_PROVIDER_RESEARCH.md` on 2026-12-07.)*
+- [x] `COMPLETED` — Implement Jooble adapter. *(`src/providers/jooble.py` with timeouts, HTTP status handling, and URL credential redaction.)*
+- [x] `COMPLETED` — Normalize Jooble results. *(`src/providers/normalizer.py` -> `NormalizedJob`; missing fields left empty, never fabricated.)*
+- [x] `COMPLETED` — Test provider errors and missing fields. *(Verified via mocked unit tests in `tests/unit/test_phase2_providers.py`.)*
+- [x] `COMPLETED` — Verify Adzuna access and current terms. *(Documented `GET https://api.adzuna.com/v1/api/jobs/in/search/{page}`, `app_id`/`app_key`, `Jobs by Adzuna` attribution, and `redirect_url` in `docs/API_PROVIDER_RESEARCH.md`.)*
+- [x] `COMPLETED` — Implement Adzuna adapter only if suitable. *(`src/providers/adzuna.py` implemented as secondary fallback provider.)*
+- [x] `COMPLETED` — Evaluate JSearch only if needed. *(Evaluated in `docs/API_PROVIDER_RESEARCH.md`; remains deferred per `ADR-004`.)*
+- [ ] `PARTIALLY COMPLETED` — Confirm source and application URL semantics. *(Verified `link` / `redirect_url` in docs and preserved verbatim in normalizer + `Apply Now` button; live URL click-through pending credentials.)*
 
 ## 4. Job Search and Details
-- [ ] `NOT STARTED` — Implement search form and validation.
-- [ ] `NOT STARTED` — Implement supported filters.
-- [ ] `NOT STARTED` — Display normalized job cards.
-- [ ] `NOT STARTED` — Display provider/source labels.
-- [ ] `NOT STARTED` — Display live/cached/demo status.
-- [ ] `NOT STARTED` — Implement job details view.
-- [ ] `NOT STARTED` — Validate application URL.
-- [ ] `NOT STARTED` — Implement Apply Now external redirect.
-- [ ] `NOT STARTED` — Handle missing application URL.
-- [ ] `NOT STARTED` — Add bounded result count/pagination where practical.
+- [x] `COMPLETED` — Implement search form and validation. *(`pages/find_jobs.py` validates non-empty and max-length queries before calling `src/services/job_search.py`.)*
+- [ ] `NOT STARTED` — Implement supported filters. *(Phase 3; filter controls remain disabled placeholders.)*
+- [x] `COMPLETED` — Display normalized job cards. *(`render_job_card()` in `src/ui/components.py`, verified via `AppTest` with mocked `search_jobs`.)*
+- [x] `COMPLETED` — Display provider/source labels. *(Shows `Live · Jooble` / `Live · Adzuna`, fallback notice, and `Jobs by Adzuna` attribution.)*
+- [ ] `PARTIALLY COMPLETED` — Display live/cached/demo status. *(Live status badge implemented; cached/demo statuses belong to Phase 3.)*
+- [ ] `NOT STARTED` — Implement job details view. *(Phase 3.)*
+- [x] `COMPLETED` — Validate application URL. *(`validate_job_url()` in `src/providers/normalizer.py` checks `http`/`https` scheme and netloc without altering URL.)*
+- [x] `COMPLETED` — Implement Apply Now external redirect. *(`st.link_button("Apply Now", url=job_url)` rendered when `job_url` is valid.)*
+- [x] `COMPLETED` — Handle missing application URL. *(Disabled `Apply Link Unavailable` button rendered when `job_url` is empty.)*
+- [ ] `NOT STARTED` — Add bounded result count/pagination where practical. *(Default `limit=20` in service; UI pagination belongs to Phase 3.)*
 
 ## 5. Cache and Fallback
 - [ ] `NOT STARTED` — Design cache key.
@@ -139,6 +139,7 @@ Status values:
 | 2026-12-07 | Phase 0 initial project audit | Completed | Audited repository files, Python runtime (`Python 3.15.2` at `C:\Users\Ashish\AppData\Local\Python\bin\python.exe`), git status (not initialized), and public API docs; recorded in `docs/PROJECT_AUDIT.md`. |
 | 2026-12-07 | Phase 0 project foundation | Completed | Created `.venv` (`Python 3.12.16`), installed `streamlit==1.68.0` and `python-dotenv==1.2.4`, added `.gitignore`, `.env.example`, `requirements.txt`, `app.py`, baseline dirs, initialized Git, and verified `streamlit run app.py` HTTP `200` health/root responses. |
 | 2026-12-07 | Phase 1 UI foundation & design system | Completed (headless) | Built design tokens (`src/ui/tokens.py`), CSS (`assets/styles/theme.css`), icons (`src/ui/icons.py`), reusable components (`src/ui/components.py`), 5 modular pages (`pages/*.py`), and `st.navigation` router (`app.py`). `py_compile`, `7/7` `AppTest` unit tests, and `streamlit run app.py` HTTP `200` checks passed; visual browser check skipped (`chrome_devtools` MCP unavailable). |
+| 2026-12-07 | Phase 2 job provider research & integration | Implemented (mocked tests) | Documented Jooble/Adzuna/JSearch research in `docs/API_PROVIDER_RESEARCH.md`; built `src/providers/` (`base.py`, `normalizer.py`, `jooble.py`, `adzuna.py`), `src/services/job_search.py`, and `Find Jobs` live search/card integration. `20/20` unit & `AppTest` tests passed; live API smoke test skipped (`.env` credentials not configured). |
 
 ## 12. Release Gate
 

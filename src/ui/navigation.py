@@ -23,6 +23,7 @@ def init_session_state() -> None:
         "search_query": "",
         "search_location": "",
         "last_search_attempt": None,
+        "last_search_response": None,
         "layout_density": "Comfortable",
         "preview_ui_state": "None",
     }
@@ -50,9 +51,9 @@ def render_sidebar_chrome() -> None:
         st.markdown(
             f"""
             <div class="jl-sidebar-footer">
-                <strong>Phase 1 — UI Foundation</strong><br/>
+                <strong>Phase 2 — Live Job Search</strong><br/>
                 Version: <code>{APP_VERSION}</code><br/>
-                External job APIs, resume parsing, and SQLite persistence are not yet connected.
+                Jooble &amp; Adzuna adapters active when configured. Caching, resume parsing, and SQLite persistence arrive in Phases 3–6.
             </div>
             """,
             unsafe_allow_html=True,

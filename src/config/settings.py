@@ -11,7 +11,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 APP_TITLE = "JobLens AI"
-APP_VERSION = "0.1.0-phase1"
+APP_VERSION = "0.2.0-phase2"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_DIRECTORIES = ("src", "pages", "assets", "data", "tests", "docs")
 
@@ -25,6 +25,26 @@ def load_configuration() -> dict[str, str]:
         "cache_ttl_minutes": os.getenv("CACHE_TTL_MINUTES", "60"),
         "request_timeout_seconds": os.getenv("REQUEST_TIMEOUT_SECONDS", "15"),
         "max_resume_size_mb": os.getenv("MAX_RESUME_SIZE_MB", "5"),
+        "jooble_api_base_url": os.getenv(
+            "JOOBLE_API_BASE_URL", "https://in.jooble.org/api"
+        ),
+        "adzuna_country": os.getenv("ADZUNA_COUNTRY", "in"),
+    }
+
+
+def load_provider_credentials() -> dict[str, str]:
+    """Load provider credentials from environment variables for server-side use only."""
+    load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
+    return {
+        "jooble_api_key": os.getenv("JOOBLE_API_KEY", "").strip(),
+        "jooble_api_base_url": os.getenv(
+            "JOOBLE_API_BASE_URL", "https://in.jooble.org/api"
+        ).strip()
+        or "https://in.jooble.org/api",
+        "adzuna_app_id": os.getenv("ADZUNA_APP_ID", "").strip(),
+        "adzuna_app_key": os.getenv("ADZUNA_APP_KEY", "").strip(),
+        "adzuna_country": os.getenv("ADZUNA_COUNTRY", "in").strip().lower()
+        or "in",
     }
 
 

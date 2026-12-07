@@ -122,6 +122,7 @@ A task is done only when:
 | ADR-005 | Use transparent skills-overlap matching first | Proposed baseline | Explainable and testable; can extend later |
 | ADR-006 | No automatic job application | Locked scope | User applies on the original provider/company destination |
 | ADR-007 | Use `st.navigation` + `pages/` + inline Lucide SVGs with centralized CSS | Implemented (Phase 1) | Keeps navigation native to Streamlit 1.68 while isolating CSS tokens in `assets/styles/theme.css` and `src/ui/tokens.py` without extra icon dependencies |
+| ADR-008 | Jooble primary (`in.jooble.org/api`) + Adzuna secondary (`in`) with URL secret redaction | Implemented (Phase 2) | Verified India endpoints in `docs/API_PROVIDER_RESEARCH.md`; credentials redacted in `sanitize_secret_text()` before logging/UI display |
 
 Update this log when decisions are confirmed or changed.
 
@@ -131,3 +132,10 @@ Update this log when decisions are confirmed or changed.
 - **Last completed task:** Implemented reusable SaaS design system (`src/ui/`), central theme (`assets/styles/theme.css`, `.streamlit/config.toml`), 5 modular pages (`pages/`), and `st.navigation` router (`app.py`) while preserving Phase 0 health helpers in `src/config/settings.py`.
 - **Tests run:** `py_compile` (`0`), `python -m unittest discover -s tests\unit -v` (`7/7` passed via `AppTest`), and headless `streamlit run app.py` HTTP `200` probe. Visual browser inspection could not run (`chrome_devtools` MCP unavailable).
 - **Next recommended task:** Phase 2 — Verify Jooble/Adzuna API documentation and credentials, record terms in `docs/Provider_Notes.md`, and build `src/jobs/models.py` + `src/providers/`.
+
+## 14. Phase 2 Handover Note (2026-12-07)
+
+- **Current phase:** Phase 2 — Job Provider Research & Integration (Implemented with mocked tests; live API smoke test pending `.env` credentials).
+- **Last completed task:** Created `docs/API_PROVIDER_RESEARCH.md`, `src/providers/` (`base.py`, `normalizer.py`, `jooble.py`, `adzuna.py`), `src/services/job_search.py`, `render_job_card()`, and wired `pages/find_jobs.py` to `search_jobs()`.
+- **Tests run:** `python -m unittest discover -s tests\unit -v` (`20/20` passed).
+- **Next recommended task:** Run live smoke test once `.env` credentials are configured, or proceed to Phase 3 (Job Details, Filters, Cache and Fallback).

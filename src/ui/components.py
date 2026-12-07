@@ -206,3 +206,59 @@ def render_error_state(
         variant="error",
         icon="alert-circle",
     )
+
+
+def render_job_card(job: object, index: int) -> None:
+    """Render a normalized job listing card with provenance and Apply Now link."""
+    title = getattr(job, "title", "") or "Untitled Role"
+    company = getattr(job, "company", "") or "Company not provided"
+    location = getattr(job, "location", "") or "Location not provided"
+    description = getattr(job, "description", "") or "No description preview supplied by provider."
+    if len(description) > 280:
+        description = f"{description[:277].rstrip()}..."
+    job_type = getattr(job, "job_type", "")
+    posted_date = getattr(job, "posted_date", "")
+    source = getattr(job, "source", "Unknown")
+    data_status = getattr(job, "data_status", "live").capitalize()
+    job_url = getattr(job, "job_url", "")
+
+    badges = [badge_html(f"{data_status} · {source}", variant="success" if data_status == "Live" else "neutral")]
+    if job_type:
+        badges.append(badge_html(job_type, variant="info"))
+
+    meta_parts = [f"Company: {company}", f"Location: {location}"]
+    if posted_date:
+        meta_parts.append(f"Posted: {posted_date}")
+
+    with st.container(border=True):
+        top_left, top_right = st.columns([3, 1.3])
+        with top_left:
+            st.markdown(f"**{escape(title)}**")
+            st.caption(" · ".join(meta_parts))
+        with top_right:
+            st.markdown(
+                f"<div style='text-align:right;'>{' '.join(badges)}</div>",
+                unsafe_allow_html=True,
+            )
+
+        st.write(description)
+
+        action_left, action_right = st.columns([3, 1.3])
+        with action_left:
+            if source == "Adzuna":
+                st.caption("Jobs by Adzuna")
+        with action_right:
+            if job_url:
+                st.link_button(
+                    "Apply Now",
+                    url=job_url,
+                    type="primary",
+                    use_container_width=True,
+                )
+            else:
+                st.button(
+                    "Apply Link Unavailable",
+                    disabled=True,
+                    key=f"apply_unavailable_{index}_{getattr(job, 'job_id', index)}",
+                    use_container_width=True,
+                )

@@ -74,14 +74,14 @@ class TestPhase1Pages(unittest.TestCase):
         html_blank = "\n".join(md.value for md in at.markdown)
         self.assertIn("Invalid Search Query", html_blank)
 
-        # Valid submission triggers loading + API pending warning without fake jobs
+        # Valid submission without configured credentials shows honest unavailable state
         at.text_input[0].input("Python Developer")
         at.text_input[1].input("Bengaluru")
         at.button[0].click().run()
         self.assertFalse(at.exception)
         html_valid = "\n".join(md.value for md in at.markdown)
-        self.assertIn("API Integration Not Connected Yet", html_valid)
-        self.assertIn("No Job Listings Available", html_valid)
+        self.assertIn("Job Search Unavailable", html_valid)
+        self.assertIn("No job provider credentials are configured", html_valid)
 
     def test_library_shows_watchlist_labels_and_empty_state(self) -> None:
         at = AppTest.from_file(

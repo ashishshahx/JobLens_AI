@@ -8,6 +8,7 @@ from src.config.settings import (
     get_health_status,
     get_provider_config_status,
     load_configuration,
+    load_provider_credentials,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "get_health_status",
     "get_provider_config_status",
     "load_configuration",
+    "load_provider_credentials",
 ]
