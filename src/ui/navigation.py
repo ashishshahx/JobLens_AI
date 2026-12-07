@@ -32,6 +32,7 @@ def init_session_state() -> None:
         "filter_job_type": "All",
         "filter_posted_within": "All",
         "filter_min_salary": 0,
+        "resume_profile": None,
         "layout_density": "Comfortable",
         "preview_ui_state": "None",
     }
@@ -59,9 +60,9 @@ def render_sidebar_chrome() -> None:
         st.markdown(
             f"""
             <div class="jl-sidebar-footer">
-                <strong>Phase 3 — Details, Filters, Cache &amp; Demo</strong><br/>
+                <strong>Phase 4 — Resume Parsing</strong><br/>
                 Version: <code>{APP_VERSION}</code><br/>
-                Live Jooble search, job details, data-driven filters, policy-aware SQLite cache, and explicit Demo Mode.
+                PDF/DOCX resume extraction and skill normalization active. Recommendations and SQLite library arrive in Phases 5–6.
             </div>
             """,
             unsafe_allow_html=True,

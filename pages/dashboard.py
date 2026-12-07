@@ -31,13 +31,25 @@ def render() -> None:
         badge_variant="info",
     )
 
+    resume_profile = st.session_state.get("resume_profile")
+    resume_value = (
+        f"{len(resume_profile.skills)} skills"
+        if resume_profile is not None and resume_profile.is_valid
+        else "Not Uploaded"
+    )
+    resume_hint = (
+        f"Parsed {resume_profile.filename}"
+        if resume_profile is not None and resume_profile.is_valid
+        else "Upload PDF or DOCX in Resume & Profile"
+    )
+
     # Real local application status (no fabricated counts or metrics)
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         render_stat_card(
             label="Fetched Jobs",
             value="0",
-            hint="No provider APIs connected yet",
+            hint="Use Find Jobs for live or Demo search",
             icon="briefcase",
         )
     with c2:
@@ -50,15 +62,15 @@ def render() -> None:
     with c3:
         render_stat_card(
             label="Resume Profile",
-            value="Not Uploaded",
-            hint="PDF/DOCX parsing arrives in Phase 4",
+            value=resume_value,
+            hint=resume_hint,
             icon="file-text",
         )
     with c4:
         render_stat_card(
             label="Active Data Source",
-            value="None",
-            hint="Phase 2 provider integration pending",
+            value="Jooble / Demo",
+            hint="Jooble live search + Demo Mode ready",
             icon="database",
         )
 
@@ -120,19 +132,19 @@ def render() -> None:
         render_card(
             title="Resume Upload Entry Point",
             description=(
-                "Upload a text-based PDF or DOCX resume to inspect extracted skills and "
-                "receive explainable match scores once parsing and matching are built."
+                "Upload a text-based PDF or DOCX resume to extract text and inspect "
+                "normalized skills in memory."
             ),
             icon="upload",
-            badge_text="Phase 4 Upcoming",
-            badge_variant="upcoming",
+            badge_text="Phase 4 Active",
+            badge_variant="success",
             meta="Supported formats: PDF, DOCX (max 5 MB default)",
         )
         render_info_banner(
-            title="Visual Placeholder",
+            title="Resume Parsing Ready",
             message=(
-                "Resume parsing and recommendation scoring are not active in Phase 1. "
-                "You can preview the upload layout on the Resume & Profile page."
+                "PDF and DOCX extraction with skill normalization is active on "
+                "Resume & Profile. Job matching arrives in Phase 5."
             ),
             variant="info",
         )

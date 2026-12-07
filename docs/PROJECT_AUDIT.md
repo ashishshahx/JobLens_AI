@@ -157,10 +157,10 @@ None of the adapters are implemented. Official public documentation was checked 
 
 ## 11. Current Phase & Recommended Next Task
 
-- **Current Phase:** **Phase 3 — Job Details, Filters, Cache and Fallback** (Completed; `30/30` tests passing; ready for Phase 4 approval).
-- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md` Phase 4 — Resume Upload and Parsing):**
-  1. Add PDF (`PyMuPDF`) and DOCX (`python-docx`) extraction dependencies to `requirements.txt` and verify on Python 3.12.
-  2. Implement `src/resume/parser.py` and `src/resume/skill_extractor.py` with upload validation, size limits, graceful encrypted/scanned PDF handling, and zero resume-text logging.
+- **Current Phase:** **Phase 4 — Resume Upload and Parsing** (Completed; `38/38` tests passing; ready for Phase 5 approval).
+- **Recommended Next Task (per `docs/Planning/Implementation_Plan.md` Phase 5 — Recommendation Engine):**
+  1. Implement `src/matching/scorer.py` and `src/matching/explanations.py` using deterministic skill-overlap scoring (`|M| / |J| x 100`).
+  2. Integrate ranked recommendations and matched/missing skill explanations into `pages/recommendations.py` and navigation.
 
 ---
 
@@ -210,3 +210,12 @@ None of the adapters are implemented. Official public documentation was checked 
 - **SQLite Cache & Policy Compliance:** Added `src/database/` (`schema.sql`, `connection.py`) and `src/jobs/cache_service.py` with normalized SHA-256 query keys, configurable TTL, duplicate job prevention, and `PROVIDER_CACHE_POLICY`. Because Jooble public terms do not explicitly authorize persistent local SQLite warehousing of listings, Jooble persistence is disabled by default while live search remains active.
 - **Demo Mode:** Added `data/demo_jobs.json` (6 fictional India roles, `job_url=""`) and `src/jobs/demo_service.py` with explicit `DEMO MODE` banners and disabled `Apply Now` controls.
 - **Verification:** `30/30` unit & `AppTest` tests pass (`tests/unit/test_phase1_ui.py`, `tests/unit/test_phase2_providers.py`, `tests/unit/test_phase3.py`).
+
+---
+
+## 16. Phase 4 Resume Upload & Parsing Results (2026-12-07)
+
+- **Dependencies:** Installed and pinned `pymupdf==2.2` and `python-docx==1.2.0` in `.venv` (`Python 3.12.16`) and `requirements.txt`.
+- **Resume Processing:** Implemented `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`, `__init__.py`) with extension, size, and PDF/DOCX signature validation, in-memory parsing (zero temp files), graceful handling for `scanned_pdf`, `encrypted_pdf`, `corrupt_file`, `empty`, and `invalid_file` states, boundary-aware skill normalization, and privacy-safe logging.
+- **UI Integration:** Wired `pages/resume_profile.py` and updated `pages/dashboard.py` resume status metric.
+- **Verification:** `38/38` unit & `AppTest` tests pass (`tests/unit/test_phase4_resume.py` + all Phase 0–3 tests).

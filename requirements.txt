@@ -3,3 +3,5 @@
 streamlit==1.68.0
 python-dotenv==1.2.4
 requests==2.34.2
+pymupdf==2.2
+python-docx==1.2.0

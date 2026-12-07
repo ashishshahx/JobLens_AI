@@ -1,6 +1,6 @@
 # JobLens AI — Development Checklist
 
-**Status:** Phase 3 Complete (30/30 Tests Passing) — Ready for Phase 4 Approval  
+**Status:** Phase 4 Complete (38/38 Tests Passing) — Ready for Phase 5 Approval  
 **Last reviewed:** 2026-12-07  
 **Rule:** Mark an item `COMPLETED` only after implementation and relevant test/audit evidence exist.
 
@@ -70,17 +70,17 @@ Status values:
 - [x] `COMPLETED` — Ensure demo records are never presented as live jobs. *(Persistent `DEMO MODE` banner, fictional companies, `data_status="demo"`, and Apply Now disabled.)*
 
 ## 6. Resume Analysis
-- [ ] `NOT STARTED` — Implement upload validation.
-- [ ] `NOT STARTED` — Set and document file-size limit.
-- [ ] `NOT STARTED` — Implement PDF text extraction.
-- [ ] `NOT STARTED` — Implement DOCX text extraction.
-- [ ] `NOT STARTED` — Handle corrupt/encrypted/empty files.
-- [ ] `NOT STARTED` — Handle image-only PDF without OCR gracefully.
-- [ ] `NOT STARTED` — Implement skill dictionary.
-- [ ] `NOT STARTED` — Implement skill normalization.
-- [ ] `NOT STARTED` — Display extracted skills.
-- [ ] `NOT STARTED` — Confirm resume text is not logged.
-- [ ] `NOT STARTED` — Confirm temporary data cleanup behavior.
+- [x] `COMPLETED` — Implement upload validation. *(`validate_resume_file()` in `src/resume/parser.py` checks extension, empty payload, size, and PDF/DOCX binary signatures.)*
+- [x] `COMPLETED` — Set and document file-size limit. *(Configurable `MAX_RESUME_SIZE_MB=5` in `.env.example`, `src/config/settings.py`, and enforced in `parse_resume()`.)*
+- [x] `COMPLETED` — Implement PDF text extraction. *(`_parse_pdf_bytes()` using `pymupdf==2.2` in-memory.)*
+- [x] `COMPLETED` — Implement DOCX text extraction. *(`_parse_docx_bytes()` using `python-docx==1.2.0` extracting paragraphs and tables in-memory.)*
+- [x] `COMPLETED` — Handle corrupt/encrypted/empty files. *(Returns structured `encrypted_pdf`, `corrupt_file`, `empty`, and `invalid_file` states without crashing; verified in `tests/unit/test_phase4_resume.py`.)*
+- [x] `COMPLETED` — Handle image-only PDF without OCR gracefully. *(Returns `scanned_pdf` with actionable explanation that OCR is not enabled.)*
+- [x] `COMPLETED` — Implement skill dictionary. *(`SKILL_DICTIONARY` in `src/resume/skill_extractor.py`.)*
+- [x] `COMPLETED` — Implement skill normalization. *(`normalize_skill_name()` and boundary-aware `extract_skills()` prevent substring false positives like `Java` in `JavaScript` or `SQL` in `NoSQL`.)*
+- [x] `COMPLETED` — Display extracted skills. *(`pages/resume_profile.py` renders skill badges, stats, disclaimer, and in-memory text preview; `pages/dashboard.py` shows parsed skill count.)*
+- [x] `COMPLETED` — Confirm resume text is not logged. *(Verified via `assertLogs` test in `tests/unit/test_phase4_resume.py`: only `ResumeProfile.safe_summary()` metadata is logged.)*
+- [x] `COMPLETED` — Confirm temporary data cleanup behavior. *(In-memory `BytesIO` / `stream=` parsing writes zero temporary files to disk.)*
 
 ## 7. Recommendation Engine
 - [ ] `NOT STARTED` — Extract job skills from available descriptions.
@@ -143,6 +143,7 @@ Status values:
 | 2026-12-07 | Phase 2 live API verification check | Blocked (missing credentials) | Confirmed `.env` absent and `JOOBLE_API_KEY`/`ADZUNA_APP_ID`/`ADZUNA_APP_KEY` unset; verified `.gitignore` ignores `.env`, `20/20` mocked & `AppTest` tests pass, and no hardcoded secrets exist. Live Jooble/Adzuna/fallback/browser checks remain `BLOCKED — MISSING CREDENTIALS`. |
 | 2026-12-07 | Phase 2 live Jooble smoke & UI integration | Completed (Jooble live) | Verified `JOOBLE_API_KEY` live against `in.jooble.org/api`: `'Python Developer'` in `'Bengaluru'` returned `totalCount: 22952` and normalized jobs with `in.jooble.org` `Apply Now` links; empty query returned `0`; `AppTest` rendered `20` `Apply Now` buttons; `20/20` unit tests passed. Adzuna live test `BLOCKED — MISSING CREDENTIALS`. |
 | 2026-12-07 | Phase 3 details, filters, cache & demo mode | Completed | Implemented `render_job_details()`, data-driven `src/jobs/filters.py`, SQLite cache (`src/database/`, `src/jobs/cache_service.py`) with Jooble persistence disabled by provider terms policy, `data/demo_jobs.json` + `src/jobs/demo_service.py`, and `LIVE`/`CACHED`/`STALE`/`DEMO` UI badges. `30/30` unit & `AppTest` tests pass. |
+| 2026-12-07 | Phase 4 resume upload, parsing & skill extraction | Completed | Installed/pinned `pymupdf==2.2` and `python-docx==1.2.0`; implemented in-memory `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`) and wired `pages/resume_profile.py` + `pages/dashboard.py`. `38/38` unit & `AppTest` tests pass, including encrypted/scanned/corrupt/privacy checks. |
 
 ## 12. Release Gate
 

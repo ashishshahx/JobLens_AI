@@ -104,7 +104,7 @@ class TestPhase1Pages(unittest.TestCase):
         at.run()
         self.assertFalse(at.exception)
         rendered_html = "\n".join(md.value for md in at.markdown)
-        self.assertIn("Supported File Formats", rendered_html)
+        self.assertIn("Supported Formats &amp; Privacy", rendered_html)
         self.assertIn("PDF &amp; DOCX", rendered_html)
         self.assertIn("No Resume Profile Available", rendered_html)
 

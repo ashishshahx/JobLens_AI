@@ -147,3 +147,10 @@ Update this log when decisions are confirmed or changed.
 - **Last completed task:** Implemented `render_job_details()`, data-driven `src/jobs/filters.py`, policy-gated SQLite cache (`src/database/`, `src/jobs/cache_service.py`), explicit Demo Mode (`data/demo_jobs.json`, `src/jobs/demo_service.py`), and `LIVE`/`CACHED`/`STALE`/`DEMO` status indicators in `pages/find_jobs.py`.
 - **Tests run:** `python -m unittest discover -s tests\unit -v` (`30/30` passed).
 - **Next recommended task:** Phase 4 — Resume Upload and Parsing (`PyMuPDF` + `python-docx`, validation, skill dictionary, and normalization).
+
+## 16. Phase 4 Handover Note (2026-12-07)
+
+- **Current phase:** Phase 4 — Resume Upload and Parsing (Complete; ready for Phase 5 approval).
+- **Last completed task:** Installed/pinned `pymupdf==2.2` and `python-docx==1.2.0`; implemented in-memory `src/resume/` (`profile.py`, `parser.py`, `skill_extractor.py`) and wired `pages/resume_profile.py` + `pages/dashboard.py`.
+- **Tests run:** `python -m unittest discover -s tests\unit -v` (`38/38` passed).
+- **Next recommended task:** Phase 5 — Recommendation Engine (`src/matching/scorer.py`, `src/matching/explanations.py`, and Recommendations view).
